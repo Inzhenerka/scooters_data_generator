@@ -81,11 +81,8 @@ class PersonProvider(BaseProvider):
         return phone
 
     def _birth_date(self, age: int, base_year: int) -> datetime.date:
-        base_date: datetime.date = datetime.date(base_year, 1, 1)
-        date: datetime.date = self.generator.date_object()
-        year_diff: int = date.year - base_date.year
-        date = date - datetime.timedelta(days=year_diff * 365) - datetime.timedelta(days=age * 365)
-        return date
+        date: datetime.date = self.generator.date_object(end_datetime=datetime.datetime(base_year, 1, 1))
+        return date - datetime.timedelta(days=(date.year - base_year + age) * 365)
 
     def _age(self, age_min: int, age_max: int) -> int:
         p = math.exp(-self.generator.random.uniform(0, 5))
