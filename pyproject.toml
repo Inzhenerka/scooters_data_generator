@@ -21,7 +21,6 @@ dependencies = [
     "pyarrow==27.0.0",
     "phonenumbers==9.0.46",
     "scipy==1.18.1",
-    "requests==2.34.2",
 ]
 requires-python = ">=3.13,<3.14"
 

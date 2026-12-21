@@ -8,4 +8,4 @@ Faker.seed(0)
 builder = DatasetBuilder(fake=fake)
 
 tariff = Tariff(day=10, night=5)
-builder.prepare_data('sim_state_3.pickle', routes_file='routes.pickle', tariff=tariff)
+builder.prepare_data('sim_state_3.pickle', plan_file='simulation_plan.pickle', tariff=tariff)

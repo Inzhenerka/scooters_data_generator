@@ -15,12 +15,14 @@ uv sync
 Скрипты запускаются по порядку, каждый использует результаты предыдущих из папки `data`:
 
 1. `dump_moscow_geo.py` - граф дорог и границы района из OpenStreetMap
-2. `dump_transport_mos.py` - парковки и зоны ограничения скорости
-3. `prepare_city_zone.py` - подготовка зоны катания
-4. `plan_simulation.py` - план поездок
-5. `run_simulation.py` - симуляция поездок
-6. `compute_routes.py` - маршруты поездок
-7. `prepare_datasets.py` - итоговые parquet-файлы
+2. `prepare_city_zone.py` - подготовка зоны катания
+3. `plan_simulation.py` - план поездок
+4. `run_simulation.py` - симуляция поездок
+5. `prepare_datasets.py` - итоговые файлы для S3: `trips.parquet`, `users.parquet`, `events.parquet`,
+   `payments.parquet`, `weather.json` и `version.txt`
+
+В репозитории хранятся исходные `models.csv` (модели самокатов) и `parking.csv` (координаты парковок).
+Повторы координат в `parking.csv` не ошибка: это несколько парковок в одной точке.
 
 ```bash
 uv run scripts/dump_moscow_geo.py

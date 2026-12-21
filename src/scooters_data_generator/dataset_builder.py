@@ -1,13 +1,15 @@
 from collections.abc import Sequence
 from typing import Literal
 import datetime
+from importlib.metadata import version
 from zoneinfo import ZoneInfo
 import logging
 import pandas as pd
 from pydantic import BaseModel
 from faker import Faker
 from scooters_data_generator.data_manager import DataManager
-from scooters_data_generator.ride_simulator import SimulationState, RideRoute
+from scooters_data_generator.planner import DailyWeather, SimulationPlan
+from scooters_data_generator.ride_simulator import SimulationState
 
 
 class Tariff(BaseModel):
@@ -29,12 +31,6 @@ class Trip(BaseModel):
     finish_lon: float
     distance: float
     price: int
-
-
-class Route(BaseModel):
-    trip_id: int
-    points: str
-    speed_avg: float
 
 
 class Payment(BaseModel):
@@ -70,11 +66,11 @@ class DatasetBuilder:
         self._fake = fake
         self._logger = logging.getLogger(__class__.__name__)
 
-    def prepare_data(self, state_file: str, routes_file: str, tariff: Tariff):
+    def prepare_data(self, state_file: str, plan_file: str, tariff: Tariff):
         self._logger.info('Loading state from %s', state_file)
         state: SimulationState = self._data_manager.load_pickle(state_file)
-        self._logger.info('Loading routes from %s', routes_file)
-        ride_routes: list[RideRoute] = self._data_manager.load_pickle(routes_file)
+        self._logger.info('Loading plan from %s', plan_file)
+        plan: SimulationPlan = self._data_manager.load_pickle(plan_file)
         self._logger.info('Preparing trips and payments')
         trips, payments = self._prepare_trips_and_payments(state, tariff=tariff)
         self._dump_models_to_parquet(trips, 'trips.parquet')
@@ -85,9 +81,9 @@ class DatasetBuilder:
         self._logger.info('Preparing events')
         events: list[Event] = self._prepare_events(state)
         self._dump_models_to_parquet(events, 'events.parquet')
-        self._logger.info('Preparing routes')
-        routes: list[Route] = self._prepare_routes(ride_routes)
-        self._dump_models_to_parquet(routes, 'routes.parquet')
+        self._logger.info('Preparing weather')
+        self._dump_weather(plan.weather)
+        self._data_manager.dump_text(version('scooters_data_generator') + '\n', 'version.txt')
 
     def _prepare_trips_and_payments(self, state: SimulationState, tariff: Tariff) -> tuple[list[Trip], list[Payment]]:
         trips: list[Trip] = []
@@ -188,22 +184,11 @@ class DatasetBuilder:
         events = sorted(events, key=lambda e: e.timestamp)
         return events
 
-    def _prepare_routes(self, routes_in: list[RideRoute]) -> list[Route]:
-        routes: list[Route] = []
-        for r in routes_in:
-            points: list[tuple[float, float]] = r.points.copy()
-            if len(points) == 1:
-                points.extend(points)
-            points_str: str = ''
-            for p in points:
-                points_str += f'{p[0]} {p[1]},'
-            route = Route(
-                trip_id=r.ride_id,
-                points=f'LINESTRING({points_str[:-1]})',
-                speed_avg=r.speed_avg
-            )
-            routes.append(route)
-        return routes
+    def _dump_weather(self, weather: list[DailyWeather]):
+        df = pd.DataFrame([w.model_dump() for w in weather])
+        self._data_manager.dump_text(
+            df.to_json(orient='records', index=False, date_format='iso', indent=2), 'weather.json'
+        )
 
     def _dump_models_to_parquet(self, data: Sequence[BaseModel], file_name: str):
         data_dict: list[dict] = [d.model_dump() for d in data]

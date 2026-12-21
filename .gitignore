@@ -5,5 +5,6 @@ dist
 __pycache__
 .env
 temp-plot.html
-data
+data/*
+!data/*.csv
 **/cache

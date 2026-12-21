@@ -1,4 +1,5 @@
 import datetime
+import random
 from faker import Faker
 import pandas as pd
 from scooters_data_generator.faker_providers.location import LocationProvider
@@ -17,6 +18,7 @@ city_zone: CityZone = dm.load_pickle('city_zone.pickle')
 
 fake = Faker('ru_RU')
 Faker.seed(0)
+random.seed(0)
 
 location_provider = LocationProvider(generator=fake, city_graph=city_zone.graph)
 parking_provider = ParkingProvider(generator=fake, zone_parking=city_zone.parking)
