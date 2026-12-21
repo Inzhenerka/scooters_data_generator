@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from typing import Literal
 import datetime
 from zoneinfo import ZoneInfo
@@ -68,13 +69,12 @@ class DatasetBuilder:
         self._data_manager = DataManager()
         self._fake = fake
         self._logger = logging.getLogger(__class__.__name__)
-        pd.options.display.width = 0
 
     def prepare_data(self, state_file: str, routes_file: str, tariff: Tariff):
         self._logger.info('Loading state from %s', state_file)
         state: SimulationState = self._data_manager.load_pickle(state_file)
         self._logger.info('Loading routes from %s', routes_file)
-        routes: list[RideRoute] = self._data_manager.load_pickle(routes_file)
+        ride_routes: list[RideRoute] = self._data_manager.load_pickle(routes_file)
         self._logger.info('Preparing trips and payments')
         trips, payments = self._prepare_trips_and_payments(state, tariff=tariff)
         self._dump_models_to_parquet(trips, 'trips.parquet')
@@ -86,7 +86,7 @@ class DatasetBuilder:
         events: list[Event] = self._prepare_events(state)
         self._dump_models_to_parquet(events, 'events.parquet')
         self._logger.info('Preparing routes')
-        routes: list[Route] = self._prepare_routes(routes)
+        routes: list[Route] = self._prepare_routes(ride_routes)
         self._dump_models_to_parquet(routes, 'routes.parquet')
 
     def _prepare_trips_and_payments(self, state: SimulationState, tariff: Tariff) -> tuple[list[Trip], list[Payment]]:
@@ -205,7 +205,7 @@ class DatasetBuilder:
             routes.append(route)
         return routes
 
-    def _dump_models_to_parquet(self, data: list[BaseModel], file_name: str):
+    def _dump_models_to_parquet(self, data: Sequence[BaseModel], file_name: str):
         data_dict: list[dict] = [d.model_dump() for d in data]
         df = pd.DataFrame(data_dict)
         self._data_manager.dump_parquet(df, file_name)
