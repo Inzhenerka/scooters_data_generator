@@ -7,21 +7,23 @@ authors = [
     {name = "inzhenerka.tech", email = "info@inzhenerka.tech"}
 ]
 dependencies = [
-    "numpy==1.26.4",
-    "osmnx==1.9.1",
-    "networkx==3.2.1",
-    "folium==0.16.0",
-    "simpy==4.1.1",
-    "faker==24.3.0",
-    "pydantic==2.6.4",
-    "shapely==2.0.3",
-    "pandas==2.2.1",
-    "geopandas==0.14.3",
-    "matplotlib==3.8.3",
-    "pyarrow==15.0.2",
-    "phonenumbers==8.13.33"
+    "numpy==2.5.5",
+    "osmnx==2.2.0",
+    "networkx==3.7",
+    "folium==1.0.0",
+    "simpy==4.1.2",
+    "faker==40.83.0",
+    "pydantic==2.14.4",
+    "shapely==2.2.0",
+    "pandas==3.1.2",
+    "geopandas==1.2.1",
+    "matplotlib==3.11.2",
+    "pyarrow==27.0.0",
+    "phonenumbers==9.0.46",
+    "scipy==1.18.1",
+    "requests==2.34.2",
 ]
-requires-python = ">=3.11,<3.13"
+requires-python = ">=3.13,<3.14"
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14"]

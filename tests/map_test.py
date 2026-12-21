@@ -37,8 +37,9 @@ print(f"End Node: {end_node}")
 route = nx.shortest_path(moscow_graph, start_node, end_node, weight='length')
 
 route_map = folium.Map(location=center_point, zoom_start=12)  # Center map on Moscow
-ox.plot_route_folium(moscow_graph, route, route_map)
+route_edges = ox.routing.route_to_gdf(moscow_graph, route, weight='length')
+folium.GeoJson(route_edges[['geometry']]).add_to(route_map)
 route_map.save('moscow_scooter_trip.html')
 # Calculate the length of the route in meters
-route_length = sum(ox.utils_graph.get_route_edge_attributes(G, route, 'length'))
+route_length = route_edges['length'].sum()
 print(f"Total route length: {route_length} meters")
