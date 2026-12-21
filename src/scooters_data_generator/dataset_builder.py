@@ -7,7 +7,6 @@ from pydantic import BaseModel
 from faker import Faker
 from scooters_data_generator.data_manager import DataManager
 from scooters_data_generator.ride_simulator import SimulationState, RideRoute
-from scooters_data_generator.database import Database
 
 
 class Tariff(BaseModel):
@@ -60,15 +59,13 @@ class Event(BaseModel):
     type_id: int
 
 
-class DatabaseLoader:
+class DatasetBuilder:
     _data_manager: DataManager
-    _database: Database
     _fake: Faker
     _logger: logging.Logger
 
-    def __init__(self, database: Database, fake: Faker):
+    def __init__(self, fake: Faker):
         self._data_manager = DataManager()
-        self._database = database
         self._fake = fake
         self._logger = logging.getLogger(__class__.__name__)
         pd.options.display.width = 0
@@ -91,26 +88,6 @@ class DatabaseLoader:
         self._logger.info('Preparing routes')
         routes: list[Route] = self._prepare_routes(routes)
         self._dump_models_to_parquet(routes, 'routes.parquet')
-
-    def create_table_from_parquet(self, table_name: str, schema_name: str, file_name: str):
-        self._logger.info('Loading data from %s', file_name)
-        df = self._data_manager.load_parquet(file_name)
-        self._logger.info('Creating table %s in schema %s', table_name, schema_name)
-        self._database.create_table_from_df(table_name, schema_name, df)
-
-    def load_data(self, schema_name: str):
-        self.create_table_from_parquet('trips', schema_name, 'trips.parquet')
-        # self.create_table_from_parquet('payments', schema_name, 'payments.parquet')
-        self.create_table_from_parquet('users', schema_name, 'users.parquet')
-        self.create_table_from_parquet('events', schema_name, 'events.parquet')
-        # self.create_table_from_parquet('routes', schema_name, 'routes.parquet')
-
-    def create_version_table(self, schema_name: str, data_version: str):
-        df = pd.DataFrame([{
-            'version': data_version,
-            'updated_at': pd.Timestamp.now(tz='UTC')
-        }])
-        self._database.create_table_from_df('version', schema_name, df)
 
     def _prepare_trips_and_payments(self, state: SimulationState, tariff: Tariff) -> tuple[list[Trip], list[Payment]]:
         trips: list[Trip] = []
