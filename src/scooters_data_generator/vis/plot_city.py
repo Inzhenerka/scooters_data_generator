@@ -2,9 +2,9 @@ import folium
 from networkx import MultiDiGraph
 import osmnx as ox
 from folium.plugins import MarkerCluster
-from src.transport_mos import SlowZone
+from scooters_data_generator.transport_mos import SlowZone
 from shapely.geometry import Point, Polygon
-from src.city_utils import CityZone, ZoneParking
+from scooters_data_generator.city_utils import CityZone, ZoneParking
 
 
 def _speed_to_color(speed: int, min_speed: int, max_speed: int):

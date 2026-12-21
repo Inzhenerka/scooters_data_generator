@@ -1,5 +1,5 @@
 import pickle
-from src.transport_mos import TransportMos, SlowZone, BicycleParking
+from scooters_data_generator.transport_mos import TransportMos, SlowZone, BicycleParking
 
 tm = TransportMos()
 slow_zones: list[SlowZone] = tm.get_slow_zones()

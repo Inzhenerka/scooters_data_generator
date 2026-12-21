@@ -5,9 +5,9 @@ import logging
 import pandas as pd
 from pydantic import BaseModel
 from faker import Faker
-from src.data_manager import DataManager
-from src.ride_simulator import SimulationState, RideRoute
-from src.database import Database
+from scooters_data_generator.data_manager import DataManager
+from scooters_data_generator.ride_simulator import SimulationState, RideRoute
+from scooters_data_generator.database import Database
 
 
 class Tariff(BaseModel):

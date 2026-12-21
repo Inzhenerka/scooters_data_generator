@@ -2,8 +2,8 @@ import os
 import logging
 from dotenv import load_dotenv
 from faker import Faker
-from src.database import Database, ConnectionParameters
-from src.database_loader import DatabaseLoader, Tariff
+from scooters_data_generator.database import Database, ConnectionParameters
+from scooters_data_generator.database_loader import DatabaseLoader, Tariff
 
 DATA_VERSION = '1.0.0'
 SCHEMA_NAME = 'scooters_raw'

@@ -1,6 +1,6 @@
-from src.data_manager import DataManager
-from src.city_utils import CityZone
-from src.vis.plot_city import plot_city_zone
+from scooters_data_generator.data_manager import DataManager
+from scooters_data_generator.city_utils import CityZone
+from scooters_data_generator.vis.plot_city import plot_city_zone
 
 
 dm = DataManager()

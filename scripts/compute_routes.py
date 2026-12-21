@@ -2,9 +2,9 @@ import datetime
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import networkx as nx
 from pydantic import BaseModel
-from src.data_manager import DataManager
-from src.ride_simulator import SimulationState, RideDetails, RideRoute
-from src.city_utils import CityZone
+from scooters_data_generator.data_manager import DataManager
+from scooters_data_generator.ride_simulator import SimulationState, RideDetails, RideRoute
+from scooters_data_generator.city_utils import CityZone
 
 TRIPS_MAX: int = 1000000
 BATCH_SIZE: int = 350

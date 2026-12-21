@@ -4,7 +4,7 @@ import datetime
 from faker.providers import BaseProvider
 from pydantic import BaseModel
 import phonenumbers
-from src.faker_providers.parking import Parking
+from scooters_data_generator.faker_providers.parking import Parking
 
 
 class Person(BaseModel):

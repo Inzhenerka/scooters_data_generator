@@ -2,8 +2,8 @@ import datetime
 from zoneinfo import ZoneInfo
 import pandas as pd
 from pydantic import BaseModel
-from src.data_manager import DataManager
-from src.ride_simulator import SimulationState
+from scooters_data_generator.data_manager import DataManager
+from scooters_data_generator.ride_simulator import SimulationState
 
 
 

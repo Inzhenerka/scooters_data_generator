@@ -12,7 +12,7 @@ class DataManager:
         if data_dir:
             self._data_dir = data_dir
         else:
-            root_dir: str = os.path.join(os.path.dirname(os.path.realpath(__file__)), '..')
+            root_dir: str = os.path.join(os.path.dirname(os.path.realpath(__file__)), '..', '..')
             self._data_dir = os.path.abspath(os.path.join(root_dir, 'data'))
 
     def get_file_path(self, file_name: str) -> str:

@@ -1,5 +1,5 @@
-from src.transport_mos import TransportMos, SlowZone, BicycleParking
-from src.data_manager import DataManager
+from scooters_data_generator.transport_mos import TransportMos, SlowZone, BicycleParking
+from scooters_data_generator.data_manager import DataManager
 
 tm = TransportMos()
 dm = DataManager()

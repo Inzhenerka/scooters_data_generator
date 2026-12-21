@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 from faker.providers import BaseProvider
-from src.faker_providers.scooter import Scooter
-from src.city_utils import ZoneParking
+from scooters_data_generator.faker_providers.scooter import Scooter
+from scooters_data_generator.city_utils import ZoneParking
 import random
 
 

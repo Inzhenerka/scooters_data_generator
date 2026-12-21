@@ -1,9 +1,9 @@
 import datetime
 from faker import Faker
 from pydantic import BaseModel
-from src.faker_providers.parking import Parking
-from src.faker_providers.person import Person
-from src.faker_providers.weather import WeatherCondition
+from scooters_data_generator.faker_providers.parking import Parking
+from scooters_data_generator.faker_providers.person import Person
+from scooters_data_generator.faker_providers.weather import WeatherCondition
 
 
 class DailyWeather(BaseModel):

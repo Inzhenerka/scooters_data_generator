@@ -6,7 +6,7 @@ import osmnx as ox
 from shapely.geometry import Polygon, Point, LineString
 from shapely.ops import unary_union
 import geopandas as gpd
-from src.transport_mos import BicycleParking, SlowZone
+from scooters_data_generator.transport_mos import BicycleParking, SlowZone
 
 logger = getLogger(__name__)
 

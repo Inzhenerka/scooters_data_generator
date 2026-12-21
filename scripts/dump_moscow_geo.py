@@ -1,5 +1,5 @@
-from src.data_manager import DataManager
-from src.geo_utils import get_region_graph, get_region_polygon
+from scooters_data_generator.data_manager import DataManager
+from scooters_data_generator.geo_utils import get_region_graph, get_region_polygon
 from networkx import MultiDiGraph
 from shapely import Polygon
 

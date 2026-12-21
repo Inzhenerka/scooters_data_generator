@@ -4,8 +4,22 @@
 
 ## Установка зависимостей
 
+Проект использует [uv](https://docs.astral.sh/uv/):
+
 ```bash
-pip install .
+uv sync
+```
+
+## Запуск скриптов
+
+```bash
+uv run scripts/run_simulation.py
+```
+
+## Сборка пакета
+
+```bash
+uv build
 ```
 
 ## Создание новой версии

@@ -3,12 +3,12 @@ import logging
 from simpy import Environment
 import networkx as nx
 from pydantic import BaseModel
-from src.planner import SimulationPlan, Ride
-from src.faker_providers.weather import WeatherCondition
-from src.faker_providers.parking import Parking
-from src.faker_providers.scooter import Scooter
-from src.faker_providers.person import Person
-from src.city_utils import CityZone
+from scooters_data_generator.planner import SimulationPlan, Ride
+from scooters_data_generator.faker_providers.weather import WeatherCondition
+from scooters_data_generator.faker_providers.parking import Parking
+from scooters_data_generator.faker_providers.scooter import Scooter
+from scooters_data_generator.faker_providers.person import Person
+from scooters_data_generator.city_utils import CityZone
 
 
 class RideDetails(BaseModel):

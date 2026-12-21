@@ -1,9 +1,9 @@
 from collections import Counter
 import networkx as nx
-from src.data_manager import DataManager
-from src.ride_simulator import SimulationState, RideDetails, Scooter
-from src.planner import SimulationPlan
-from src.city_utils import CityZone
+from scooters_data_generator.data_manager import DataManager
+from scooters_data_generator.ride_simulator import SimulationState, RideDetails, Scooter
+from scooters_data_generator.planner import SimulationPlan
+from scooters_data_generator.city_utils import CityZone
 
 dm = DataManager()
 plan: SimulationPlan = dm.load_pickle('simulation_plan.pickle')

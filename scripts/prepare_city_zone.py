@@ -1,9 +1,9 @@
 import logging
 from shapely.geometry import Polygon, Point
 from networkx import MultiDiGraph
-from src.transport_mos import BicycleParking, SlowZone
-from src.data_manager import DataManager
-from src.city_utils import CityZone, prepare_city_zone
+from scooters_data_generator.transport_mos import BicycleParking, SlowZone
+from scooters_data_generator.data_manager import DataManager
+from scooters_data_generator.city_utils import CityZone, prepare_city_zone
 
 logging.basicConfig(level=logging.INFO)
 

@@ -1,15 +1,15 @@
 import datetime
 from faker import Faker
 import pandas as pd
-from src.faker_providers.location import LocationProvider
-from src.faker_providers.person import PersonProvider
-from src.faker_providers.weather import WeatherProvider
-from src.faker_providers.datetime import DatetimeProvider
-from src.faker_providers.parking import ParkingProvider
-from src.faker_providers.scooter import ScooterProvider
-from src.planner import Planner, SimulationPlan
-from src.data_manager import DataManager
-from src.city_utils import CityZone
+from scooters_data_generator.faker_providers.location import LocationProvider
+from scooters_data_generator.faker_providers.person import PersonProvider
+from scooters_data_generator.faker_providers.weather import WeatherProvider
+from scooters_data_generator.faker_providers.datetime import DatetimeProvider
+from scooters_data_generator.faker_providers.parking import ParkingProvider
+from scooters_data_generator.faker_providers.scooter import ScooterProvider
+from scooters_data_generator.planner import Planner, SimulationPlan
+from scooters_data_generator.data_manager import DataManager
+from scooters_data_generator.city_utils import CityZone
 
 dm = DataManager()
 models: pd.DataFrame = dm.load_csv('models.csv')

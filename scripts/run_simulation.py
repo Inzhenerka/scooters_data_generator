@@ -1,8 +1,8 @@
 import logging
-from src.planner import SimulationPlan
-from src.data_manager import DataManager
-from src.city_utils import CityZone
-from src.ride_simulator import RideSimulator, SimulationState
+from scooters_data_generator.planner import SimulationPlan
+from scooters_data_generator.data_manager import DataManager
+from scooters_data_generator.city_utils import CityZone
+from scooters_data_generator.ride_simulator import RideSimulator, SimulationState
 
 logging.basicConfig(level=logging.INFO)
 
