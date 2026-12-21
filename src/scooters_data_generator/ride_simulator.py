@@ -1,14 +1,13 @@
 import datetime
 import logging
 from simpy import Environment
-import networkx as nx
 from pydantic import BaseModel
 from scooters_data_generator.planner import SimulationPlan, Ride
 from scooters_data_generator.faker_providers.weather import WeatherCondition
 from scooters_data_generator.faker_providers.parking import Parking
 from scooters_data_generator.faker_providers.scooter import Scooter
 from scooters_data_generator.faker_providers.person import Person
-from scooters_data_generator.city_utils import CityZone
+from scooters_data_generator.city_utils import CityZone, get_node_distances
 
 
 class RideDetails(BaseModel):
@@ -60,6 +59,7 @@ class SimulationState(BaseModel):
 class RideSimulator:
     _env: Environment
     _state: SimulationState
+    _distances: dict[tuple[int, int], float]
     _logger: logging.Logger
 
     def __init__(self):
@@ -82,14 +82,15 @@ class RideSimulator:
             scooters={s.id: s for s in all_scooters}
         )
         self._logger.info(f'Loaded {len(plan.parking)} parking, {len(plan.persons)} persons')
+        self._distances = get_node_distances(city_zone.graph, {p.graph_node for p in plan.parking})
         self._env = Environment()
         # Start generating users with an initial number of users
-        self._env.process(self._simulate_rides_process(plan, city_zone, rides_limit))
+        self._env.process(self._simulate_rides_process(plan, rides_limit))
         simulation_time: int = int((plan.end_date - plan.start_date).total_seconds())
         self._env.run(until=simulation_time)
         return self._state
 
-    def _simulate_rides_process(self, plan: SimulationPlan, city_zone: CityZone, rides_limit: int | None):
+    def _simulate_rides_process(self, plan: SimulationPlan, rides_limit: int | None):
         while True:
             if len(plan.rides) == 0:
                 break
@@ -103,7 +104,7 @@ class RideSimulator:
                 r1 = plan.rides[0]
             if rides_to_start:
                 for ride in rides_to_start:
-                    self._env.process(self._start_ride(now, ride, city_zone))
+                    self._env.process(self._start_ride(now, ride))
             if rides_limit is not None and len(self._state.ride_details) >= rides_limit:
                 break
             yield self._env.timeout(1)
@@ -114,8 +115,7 @@ class RideSimulator:
     def _start_ride(
             self,
             now: datetime.datetime,
-            ride: Ride,
-            city_zone: CityZone
+            ride: Ride
     ):
         self._logger.info(
             f'[{len(self._state.ride_details)}] User {ride.person_id} is trying to start a ride {ride.id} at {ride.start_parking_id}'
@@ -144,9 +144,7 @@ class RideSimulator:
             end_parking: Parking = self._state.parking[ride.end_parking_id]
             end_parking_search_result: ParkingSearchResult = self._find_parking_for_scooter(end_parking, person)
             end_parking = end_parking_search_result.parking
-            distance_m: float = nx.shortest_path_length(
-                city_zone.graph, found_start_parking.graph_node, end_parking.graph_node, weight='length'
-            )
+            distance_m: float = self._distances[found_start_parking.graph_node, end_parking.graph_node]
             duration_s: int = int(distance_m / (person.speed_average * 1000 / 3600))
             end_time: datetime.datetime = start_time + datetime.timedelta(seconds=duration_s)
             self._logger.info(f'Trip: {start_time} - {end_time}. {duration_s / 60} min, {distance_m / 1000} km')

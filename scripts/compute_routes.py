@@ -1,5 +1,6 @@
 import datetime
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from functools import cache
 import networkx as nx
 from pydantic import BaseModel
 from scooters_data_generator.data_manager import DataManager
@@ -14,12 +15,16 @@ end_date = datetime.date(2023, 8, 7)
 
 
 def calculate_routes(batch: list[RideDetails], state: SimulationState, city_zone: CityZone) -> list:
+    @cache
+    def find_route(start_node: int, end_node: int) -> list[int]:
+        return nx.shortest_path(city_zone.graph, start_node, end_node, weight='length')
+
     results = []
     for rd in batch:
         print(f'Processing ride: {rd.id}')
         start_node = state.parking[rd.start_parking_id].graph_node
         end_node = state.parking[rd.end_parking_id].graph_node
-        route = nx.shortest_path(city_zone.graph, start_node, end_node, weight='length')
+        route = find_route(start_node, end_node)
         person = state.persons[rd.person_id]
         results.append((route, person.speed_average, rd.id))
     return results

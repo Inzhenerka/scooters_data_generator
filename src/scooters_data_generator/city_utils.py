@@ -5,6 +5,8 @@ from networkx import MultiDiGraph
 import osmnx as ox
 from shapely.geometry import Polygon, Point, LineString
 from shapely.ops import unary_union
+from scipy.sparse import csr_array
+from scipy.sparse.csgraph import dijkstra
 import geopandas as gpd
 from scooters_data_generator.transport_mos import BicycleParking, SlowZone
 
@@ -25,6 +27,26 @@ class CityZone(BaseModel):
     graph: MultiDiGraph
     parking: list[ZoneParking]
     slow_zones: list[SlowZone]
+
+
+def get_node_distances(graph: MultiDiGraph, nodes: set[int]) -> dict[tuple[int, int], float]:
+    """Shortest path lengths in meters between all pairs of the given nodes"""
+    index: dict[int, int] = {node: i for i, node in enumerate(graph)}
+    # csr_array sums duplicates, so parallel edges are reduced to the shortest one
+    rows, cols, lengths = zip(*(
+        (index[u], index[v], min(edge['length'] for edge in edges.values()))
+        for u, neighbors in graph.adjacency()
+        for v, edges in neighbors.items()
+    ))
+    matrix = csr_array((lengths, (rows, cols)), shape=(len(graph), len(graph)))
+    node_list: list[int] = list(nodes)
+    node_indices: list[int] = [index[node] for node in node_list]
+    distances = dijkstra(matrix, indices=node_indices)[:, node_indices].tolist()
+    return {
+        (u, v): distance
+        for u, row in zip(node_list, distances)
+        for v, distance in zip(node_list, row)
+    }
 
 
 def prepare_city_zone(
