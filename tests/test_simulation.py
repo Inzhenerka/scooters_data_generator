@@ -1,5 +1,6 @@
 import datetime
 import shutil
+import time
 from pathlib import Path
 
 import duckdb
@@ -303,6 +304,20 @@ def test_commuters_ride_less_on_holidays():
     workday_rides = planner.plan_rides(persons, weather, parking)
     holiday_rides = planner.plan_rides(persons, weather, parking, holidays={SEASON_START})
     assert 0 < len(holiday_rides) < len(workday_rides)
+
+
+def test_birth_dates_do_not_depend_on_computer_time_zone(monkeypatch):
+    birth_dates = []
+    for timezone in ("Asia/Tokyo", "America/Los_Angeles"):
+        monkeypatch.setenv("TZ", timezone)
+        time.tzset()
+        planner = Planner(fake=make_fake(make_city_zone()), config=SETTINGS.rides)
+        parking = planner.plan_parking(capacity=5, scooters_count=5)
+        persons = planner.plan_persons(parking, season_start=SEASON_START, season_end=SEASON_END, count=300)
+        birth_dates.append([p.birth_date for p in persons])
+    monkeypatch.undo()
+    time.tzset()
+    assert birth_dates[0] == birth_dates[1]
 
 
 def test_teenagers_claim_to_be_adults():

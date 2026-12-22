@@ -113,7 +113,9 @@ class PersonProvider(BaseProvider):
         birth_year: int = season_start.year - age
         # The service is available from 18, so the youngest users have their birthday before the season
         last_date = season_start.replace(year=birth_year) if age == 18 else datetime.date(birth_year, 12, 31)
-        return self.generator.date_between_dates(datetime.date(birth_year, 1, 1), last_date)
+        # Without a time zone the result depends on the settings of the computer
+        first_date = datetime.date(birth_year, 1, 1)
+        return self.generator.date_time_between_dates(first_date, last_date, tzinfo=datetime.UTC).date()
 
     def _age(self, age_min: int, age_max: int) -> int:
         """Most people are 20-40 years old, and the number of older ones gradually decreases"""
