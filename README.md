@@ -122,5 +122,4 @@ In code, use the link to a file of a specific release, so that the data does not
 
 ## Automated upload
 
-- [dbt Data Bot](https://t.me/inzhenerka_dbt_bot) - Telegram bot that loads the data into a database over the internet
 - [scooters_data_uploader](https://github.com/Inzhenerka/scooters_data_uploader) - application that loads the data into a local database
