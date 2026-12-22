@@ -96,9 +96,6 @@ and `maintenance_policies.csv` are source files too, they are published without 
 as well, the version of the data is added to it.
 Repeated coordinates in `parking.csv` are not an error: they are several parking lots at one point.
 
-The streets, parking and district borders come from OpenStreetMap, © OpenStreetMap contributors, and are available under
-the [Open Database License](https://www.openstreetmap.org/copyright).
-
 ## More about the data
 
 These reports show the patterns that can be found in the dataset, so they contain answers to some tasks of the course.
@@ -130,3 +127,9 @@ In code, use the link to a file of a specific release, so that the data does not
 ## Automated upload
 
 - [scooters_data_uploader](https://github.com/Inzhenerka/scooters_data_uploader) - application that loads the data into a local database
+
+## License
+
+The code is available under the [MIT License](LICENSE). The dataset and the map files contain data from OpenStreetMap,
+© OpenStreetMap contributors, and are available under the
+[Open Database License](https://www.openstreetmap.org/copyright).
