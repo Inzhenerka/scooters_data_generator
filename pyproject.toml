@@ -38,6 +38,12 @@ assets = [  # the reports are committed together with the new version and attach
     "images/report_business.png",
     "images/report_users.png",
 ]
+# Runs before the release commit, so that uv.lock gets the new version too
+build_command = """
+    pip install uv
+    uv lock --upgrade-package "$PACKAGE_NAME"
+    git add uv.lock
+"""
 
 [dependency-groups]
 dev = [
