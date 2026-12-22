@@ -33,7 +33,11 @@ build-backend = "uv_build"
 version_toml = [
     "pyproject.toml:project.version",
 ]
-assets = ["images"]  # the reports are committed together with the new version
+assets = [  # the reports are committed together with the new version and attached to the release
+    "images/report_overview.png",
+    "images/report_business.png",
+    "images/report_users.png",
+]
 
 [dependency-groups]
 dev = [
