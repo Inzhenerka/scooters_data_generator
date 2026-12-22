@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v2.0.1 (2026-12-22)
+
+### Bug Fixes
+
+- Attach the reports to the release as separate files
+  ([`9b32e6b`](https://github.com/Inzhenerka/scooters_data_generator/commit/9b32e6b4ebb3e4299ccf8fb7f19fe4726fe9772b))
+
+
 ## v2.0.0 (2026-12-22)
 
 ### Bug Fixes
