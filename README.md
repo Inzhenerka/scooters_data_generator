@@ -2,7 +2,9 @@
 
 For the simulator course ["dbt for data engineers and analysts"](https://inzhenerka.tech/dbt)
 
-![Dataset report: trip map of central Paris, trips by day and hour, users, prices and special cases](images/report.png)
+![Dataset overview: trip map of central Paris, trips by day and hour, users, prices and special cases](images/report_overview.png)
+
+There are two more reports below: about the [business](#business) and the [users](#users).
 
 ## Installing dependencies
 
@@ -41,7 +43,7 @@ They can also be run separately. Each step uses the results of the previous ones
 | `prepare-datasets` | creates the final files |
 | `prepare-course` | creates small files for separate lessons |
 | `check` | checks the final files against the [data requirements](docs/data_requirements.md) |
-| `report` | draws the report `images/report.png` shown above |
+| `report` | draws the three reports shown on this page in the `images` folder |
 
 Additional commands:
 
@@ -83,6 +85,18 @@ The source files are `models.csv` (scooter models and their popularity from 1 to
 The files from the `course` folder are published as is.
 Repeated coordinates in `parking.csv` are not an error: they are several parking lots at one point.
 `parking.csv` was created from OpenStreetMap with the `dump-parking` command, there is no need to run it again.
+
+## More about the data
+
+These reports show the patterns that can be found in the dataset, so they contain answers to some tasks of the course.
+
+### Business
+
+![Business report: revenue by district, costs and profit by month, weather, scooters and cities](images/report_business.png)
+
+### Users
+
+![User report: searches and cancellations, promo codes, new riders and age groups](images/report_users.png)
 
 ## Building the package
 

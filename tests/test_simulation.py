@@ -1,7 +1,9 @@
 import datetime
+import shutil
 from pathlib import Path
 
 import duckdb
+import geopandas as gpd
 import networkx as nx
 import osmnx as ox
 import pandas as pd
@@ -32,8 +34,11 @@ from scooters_data_generator.planner import (
 )
 from scooters_data_generator.ride_simulator import RideSimulator, SimulationState
 from scooters_data_generator.settings import SETTINGS
-from scooters_data_generator.vis.plot_report import plot_report
+from scooters_data_generator.vis.plot_business import plot_business
+from scooters_data_generator.vis.plot_overview import plot_overview
 from scooters_data_generator.vis.plot_trips import count_segment_trips, get_streets
+from scooters_data_generator.vis.plot_users import plot_users
+from scooters_data_generator.vis.report_base import connect_dataset
 
 PARKING = [(48.850, 2.340), (48.855, 2.345), (48.860, 2.350), (48.865, 2.355)]
 OUTSIDE_PARKING = (48.900, 2.340)
@@ -339,16 +344,27 @@ def test_trips_are_counted_on_every_segment_of_the_path():
     assert count_segment_trips(streets, [(0, 2), (2, 0), (1, 0), (1, 1)]) == {(0, 1): 3, (1, 2): 2}
 
 
-def test_report_is_saved(tmp_path):
-    generate(tmp_path)
-    output_dir = tmp_path / "output"
-    file = tmp_path / "report.png"
-    plot_report(
-        database=output_dir / "scooters.duckdb",
-        weather=output_dir / "weather.json",
-        city_zone=make_city_zone(),
-        timezone=SETTINGS.timezone,
-        title="TEST",
-        file=file,
+def test_reports_are_saved(tmp_path):
+    trips = generate(tmp_path)["trips"]
+    dm = DataManager(tmp_path)
+    source = DataManager()
+    models = source.load_csv("models.csv")
+    scooters = [
+        Scooter(id=i, hardware_id=name, popularity=1, distance_m=0) for i, name in enumerate(models["hardware_id"])
+    ]
+    dm.dump_csv(prepare_scooters(models, scooters), "scooters.csv")
+    dm.dump_csv(prepare_event_types(), "event_types.csv")
+    dm.dump_csv(
+        prepare_city_stats(trips, city="TEST", other_cities=source.load_csv("other_cities.csv")),
+        "city_monthly_stats.csv",
     )
-    assert file.stat().st_size > 0
+    shutil.copytree(source.input_dir / "course", dm.output_dir, dirs_exist_ok=True)
+    districts = gpd.GeoDataFrame(
+        {"number": [1], "name": ["1st"]}, geometry=[box(2.33, 48.84, 2.36, 48.87)], crs="epsg:4326"
+    )
+    files = [tmp_path / name for name in ("overview.png", "business.png", "users.png")]
+    with connect_dataset(dm.output_dir, timezone=SETTINGS.timezone) as connection:
+        plot_overview(connection, make_city_zone(), title="TEST", file=files[0])
+        plot_business(connection, districts, title="TEST", file=files[1])
+        plot_users(connection, title="TEST", file=files[2])
+    assert all(file.stat().st_size > 0 for file in files)

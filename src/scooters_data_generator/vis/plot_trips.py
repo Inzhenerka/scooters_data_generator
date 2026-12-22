@@ -10,12 +10,12 @@ from matplotlib.colors import LinearSegmentedColormap, LogNorm
 from networkx import MultiDiGraph
 from scipy.sparse.csgraph import dijkstra
 
+from scooters_data_generator.vis.report_base import style_map
+
 type Segment = tuple[int, int]  # sorted IDs of adjacent graph nodes
 type Point = tuple[float, float]
 
-BACKGROUND_COLOR = "#070d19"
 STREET_COLOR = "#24364f"
-CREDIT_COLOR = "#7f92ad"
 TRIPS_COLORMAP = LinearSegmentedColormap.from_list(
     "trips", ["#4a0f3f", "#8c1d40", "#d1432b", "#f58a1f", "#ffd23f", "#fff6cf"]
 )
@@ -59,10 +59,8 @@ def plot_trips(ax: Axes, city_graph: MultiDiGraph, trips: Iterable[tuple[int, in
     colors = TRIPS_COLORMAP(intensity)
     lines = [_get_segment_line(streets, segment) for segment in segments]
 
-    ax.set(xticks=[], yticks=[], facecolor=BACKGROUND_COLOR)
-    ax.spines[:].set_visible(False)
+    style_map(ax, "Trips by street")
     ax.margins(0.03)
-    ax.set_aspect("equal", adjustable="datalim")
     ax.add_collection(
         LineCollection(
             [_get_segment_line(streets, segment) for segment in streets.edges], colors=STREET_COLOR, linewidths=0.35
@@ -71,9 +69,6 @@ def plot_trips(ax: Axes, city_graph: MultiDiGraph, trips: Iterable[tuple[int, in
     # Wide transparent lines make the streets glow
     ax.add_collection(LineCollection(lines, colors=colors, linewidths=1.5 + 4.5 * intensity, alpha=0.1))
     ax.add_collection(LineCollection(lines, colors=colors, linewidths=0.5 + 1.6 * intensity, capstyle="round"))
-    ax.text(
-        0.99, 0.012, "© OpenStreetMap contributors", transform=ax.transAxes, color=CREDIT_COLOR, fontsize=9, ha="right"
-    )
 
 
 def _get_node_point(streets: nx.Graph, node: int) -> Point:

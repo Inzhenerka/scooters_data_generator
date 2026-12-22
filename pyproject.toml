@@ -51,7 +51,7 @@ plan = { cmd = "python scripts/plan_simulation.py", help = "Plan persons, weathe
 simulate = { cmd = "python scripts/run_simulation.py", help = "Simulate the planned rides" }
 prepare-datasets = { cmd = "python scripts/prepare_datasets.py", help = "Create the final files" }
 prepare-course = { cmd = "python scripts/prepare_course_files.py", help = "Create small files for separate lessons" }
-report = { cmd = "python scripts/plot_report.py", help = "Draw the dataset report for README" }
+report = { cmd = "python scripts/plot_reports.py", help = "Draw the dataset reports for README" }
 plot-zone = { cmd = "python scripts/plot_city_zone.py", help = "Draw the zone with parking and the street graph" }
 check = { cmd = "pytest tests/test_data_requirements.py", help = "Check the dataset against docs/data_requirements.md" }
 test = { cmd = "pytest", help = "Run all tests" }
