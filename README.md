@@ -1,6 +1,12 @@
 # Scooter trip data generator
 
-For the simulator course ["dbt for data engineers and analysts"](https://inzhenerka.tech/dbt)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/logo_dark.svg">
+  <img src="images/logo_light.svg" alt="Roulissimo" width="300">
+</picture>
+
+Generates the data of Roulissimo, a fictional scooter sharing company, for the simulator course
+["dbt for data engineers and analysts"](https://inzhenerka.tech/dbt).
 
 ![Dataset overview: trip map of central Paris, trips by day and hour, users, prices and special cases](images/report_overview.png)
 
