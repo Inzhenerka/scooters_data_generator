@@ -51,6 +51,7 @@ class Planner:
         parking_capacity: int,
         scooters_count: int,
         holidays: Collection[datetime.date] = (),
+        festive_nights: Collection[datetime.date] = (),
     ) -> SimulationPlan:
         # Every stage has its own random sequence, so a change in one of them does not affect the independent ones
         self._logger.info("Planning parking")
@@ -69,6 +70,11 @@ class Planner:
         rides: list[Ride] = self.plan_rides(
             persons=persons, historical_weather=weather, parking=parking, holidays=holidays
         )
+        self._fake.seed_instance("festive rides")
+        rides += self.plan_festive_rides(
+            persons=persons, historical_weather=weather, parking=parking, festive_nights=festive_nights
+        )
+        rides.sort(key=lambda r: r.datetime)
         return SimulationPlan(
             start_date=start_date, end_date=end_date, persons=persons, weather=weather, rides=rides, parking=parking
         )
@@ -135,7 +141,30 @@ class Planner:
                         self._add_ride(rides, person, dt_work, parking, person.home_parking_id, person.work_parking_id)
                     if not self._check_skip_trip(person, weather_condition):
                         self._add_ride(rides, person, dt_home, parking, person.work_parking_id, person.home_parking_id)
-        rides.sort(key=lambda r: r.datetime)
+        return rides
+
+    def plan_festive_rides(
+        self,
+        persons: list[Person],
+        historical_weather: list[DailyWeather],
+        parking: list[Parking],
+        festive_nights: Collection[datetime.date],
+    ) -> list[Ride]:
+        """Additional late trips for fun"""
+        rides: list[Ride] = []
+        for weather in historical_weather:
+            if weather.date not in festive_nights:
+                continue
+            for person in persons:
+                if (
+                    person.is_active(weather.date)
+                    and self._fake.boolean(chance_of_getting_true=person.occasional_workday_trip_chance)
+                    and not self._check_skip_trip(person, weather.condition)
+                ):
+                    dt: datetime.datetime = self._fake.datetime_within_day(
+                        weather.date, start_hour=20, peak_hour=23, end_hour=self._config.weekend_end_hour
+                    )
+                    self._add_ride(rides, person, dt, parking)
         return rides
 
     def _add_ride(

@@ -400,6 +400,35 @@ def test_d12_small_fleet_is_used_most(db):
     assert best_fleet <= 0.5 * max(fleet for _, fleet in manufacturers)
 
 
+def test_d13_people_do_not_commute_on_holidays(db):
+    for holiday in SETTINGS.holidays:
+        morning_trips = dict(
+            db.sql(f"""
+            select date, count(*) from trips_full join weather using (date)
+            where hour between 7 and 9 and isodow(date) = isodow(date '{holiday}')
+                and (condition != 'rain' or date = '{holiday}')
+            group by 1
+        """).fetchall()
+        )
+        assert morning_trips.pop(holiday) <= 0.5 * min(morning_trips.values())
+
+
+def test_d14_festive_nights_stand_out(db):
+    # A night ends at 5:00 of the next day
+    nights = dict(
+        db.sql("""
+        select (started_at - interval 5 hour)::date, count(*) from trips_full where hour >= 21 or hour < 5 group by 1
+    """).fetchall()
+    )
+    for festive_night in SETTINGS.festive_nights:
+        other_nights = [
+            trips
+            for night, trips in nights.items()
+            if night.weekday() == festive_night.weekday() and night not in SETTINGS.festive_nights
+        ]
+        assert nights[festive_night] >= 2 * max(other_nights)
+
+
 def test_e1_fleet_is_diverse(db):
     assert value(db, "select count(distinct hardware_id) from scooters") == 10
     assert value(db, "select sum(scooters) from scooters") == SETTINGS.scooters_count

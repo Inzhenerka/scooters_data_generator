@@ -58,6 +58,7 @@ class Settings(BaseSettings):
     season_start: datetime.date
     season_end: datetime.date
     holidays: set[datetime.date]
+    festive_nights: set[datetime.date]
     parking_count: int
     parking_capacity: int
     neighbor_distance_m: int

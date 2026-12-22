@@ -37,6 +37,7 @@ simulation_plan: SimulationPlan = planner.plan_simulation(
     end_date=SETTINGS.season_end,
     persons_count=SETTINGS.persons.count,
     holidays=SETTINGS.holidays,
+    festive_nights=SETTINGS.festive_nights,
     parking_capacity=SETTINGS.parking_capacity,
     scooters_count=SETTINGS.scooters_count,
 )

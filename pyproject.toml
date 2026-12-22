@@ -91,6 +91,10 @@ holidays = [  # people ride as on weekends
     2023-07-14,  # Bastille Day
     2023-08-15,  # Assumption Day
 ]
+festive_nights = [  # more people ride for fun until the morning
+    2023-06-21,  # Music Day
+    2023-07-14,  # fireworks on Bastille Day
+]
 parking_count = 300  # used by dump-parking, includes hotspots
 parking_capacity = 8  # scooters
 neighbor_distance_m = 300  # people are ready to walk to another parking lot within this distance

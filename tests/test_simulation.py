@@ -306,6 +306,25 @@ def test_commuters_ride_less_on_holidays():
     assert 0 < len(holiday_rides) < len(workday_rides)
 
 
+def test_festive_night_only_adds_late_rides():
+    plans = [
+        Planner(fake=make_fake(make_city_zone()), config=SETTINGS.rides).plan_simulation(
+            start_date=SEASON_START,
+            end_date=SEASON_END,
+            persons_count=100,
+            parking_capacity=5,
+            scooters_count=5,
+            festive_nights=nights,
+        )
+        for nights in ((), {SEASON_START})
+    ]
+    usual_rides, festive_rides = [{r.model_dump_json() for r in plan.rides} for plan in plans]
+    assert usual_rides < festive_rides
+    evening = datetime.datetime.combine(SEASON_START, datetime.time(20))
+    added = [r.datetime for r in plans[1].rides if r.model_dump_json() not in usual_rides]
+    assert all(evening <= dt <= evening + datetime.timedelta(hours=10) for dt in added)
+
+
 def test_birth_dates_do_not_depend_on_computer_time_zone(monkeypatch):
     birth_dates = []
     for timezone in ("Asia/Tokyo", "America/Los_Angeles"):

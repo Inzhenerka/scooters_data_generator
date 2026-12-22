@@ -57,6 +57,8 @@ uv run poe check
 | D10 | Some trips have different dates in local time and in UTC, some finish on the next day |
 | D11 | The first day has trips before 7:00, a small first batch for incremental processing |
 | D12 | The manufacturer with the most trips per scooter is at least 10% ahead, and its fleet is at most half of the largest one |
+| D13 | Public holidays have at most half as many trips from 7:00 to 10:00 as other dry days of the same weekday |
+| D14 | On the nights of 21 June and 14 July there are at least 2 times more trips than on any other night of the same weekday |
 
 ## E. Additional files
 
