@@ -1,16 +1,19 @@
-from collections.abc import Sequence
-from typing import Literal
 import datetime
-from importlib.metadata import version
-from zoneinfo import ZoneInfo
 import logging
+from collections.abc import Sequence
+from enum import IntEnum
+from importlib.metadata import version
+from typing import Literal
+from zoneinfo import ZoneInfo
+
 import pandas as pd
-from pydantic import BaseModel
 from faker import Faker
-from scooters_data_generator.city_config import Tariff
+from pydantic import BaseModel
+
 from scooters_data_generator.data_manager import DataManager
 from scooters_data_generator.planner import DailyWeather, SimulationPlan
 from scooters_data_generator.ride_simulator import SimulationState
+from scooters_data_generator.settings import Tariff
 
 
 class Trip(BaseModel):
@@ -40,8 +43,15 @@ class User(BaseModel):
     first_name: str
     last_name: str | None
     phone: str
-    sex: Literal['F', 'M'] | None
+    sex: Literal["F", "M"] | None
     birth_date: datetime.date
+
+
+class EventType(IntEnum):
+    START_SEARCH = 0
+    BOOK_SCOOTER = 1
+    RELEASE_SCOOTER = 2
+    CANCEL_SEARCH = 3
 
 
 class Event(BaseModel):
@@ -63,29 +73,29 @@ class DatasetBuilder:
         self._logger = logging.getLogger(type(self).__name__)
 
     def prepare_data(self, state_file: str, plan_file: str, tariff: Tariff):
-        self._logger.info('Loading state from %s', state_file)
+        self._logger.info("Loading state from %s", state_file)
         state: SimulationState = self._data_manager.load_pickle(state_file)
-        self._logger.info('Loading plan from %s', plan_file)
+        self._logger.info("Loading plan from %s", plan_file)
         plan: SimulationPlan = self._data_manager.load_pickle(plan_file)
-        self._logger.info('Preparing trips and payments')
+        self._logger.info("Preparing trips and payments")
         trips, payments = self._prepare_trips_and_payments(state, tariff=tariff)
-        self._dump_models_to_parquet(trips, 'trips.parquet')
-        self._dump_models_to_parquet(payments, 'payments.parquet')
-        self._logger.info('Preparing users')
+        self._dump_models_to_parquet(trips, "trips.parquet")
+        self._dump_models_to_parquet(payments, "payments.parquet")
+        self._logger.info("Preparing users")
         users: list[User] = self._prepare_users(state)
-        self._dump_models_to_parquet(users, 'users.parquet')
-        self._logger.info('Preparing events')
+        self._dump_models_to_parquet(users, "users.parquet")
+        self._logger.info("Preparing events")
         events: list[Event] = self._prepare_events(state)
-        self._dump_models_to_parquet(events, 'events.parquet')
-        self._logger.info('Preparing database')
+        self._dump_models_to_parquet(events, "events.parquet")
+        self._logger.info("Preparing database")
         self._data_manager.dump_duckdb(
-            {'trips': 'trips.parquet', 'users': 'users.parquet', 'events': 'events.parquet'},
-            schema='scooters_raw',
-            file_name='scooters.duckdb'
+            {"trips": "trips.parquet", "users": "users.parquet", "events": "events.parquet"},
+            schema="scooters_raw",
+            file_name="scooters.duckdb",
         )
-        self._logger.info('Preparing weather')
+        self._logger.info("Preparing weather")
         self._dump_weather(plan.weather)
-        self._data_manager.dump_text(version('scooters_data_generator') + '\n', 'version.txt')
+        self._data_manager.dump_text(version("scooters_data_generator") + "\n", "version.txt")
 
     def _prepare_trips_and_payments(self, state: SimulationState, tariff: Tariff) -> tuple[list[Trip], list[Payment]]:
         trips: list[Trip] = []
@@ -111,14 +121,10 @@ class DatasetBuilder:
                 finish_lat=state.parking[r.end_parking_id].coordinates[0],
                 finish_lon=state.parking[r.end_parking_id].coordinates[1],
                 distance=r.distance_m,
-                price=price
+                price=price,
             )
             payment = Payment(
-                id=len(payments) + 1,
-                trip_id=r.id,
-                price=price,
-                tariff=int(tariff_price * 100),
-                promo=r.promo_code
+                id=len(payments) + 1, trip_id=r.id, price=price, tariff=round(tariff_price * 100), promo=r.promo_code
             )
             trips.append(trip)
             payments.append(payment)
@@ -127,15 +133,10 @@ class DatasetBuilder:
     def _prepare_users(self, state: SimulationState) -> list[User]:
         users: list[User] = []
         for p in state.persons.values():
-            sex: Literal['F', 'M'] | None = p.sex if self._fake.boolean(chance_of_getting_true=90) else None
+            sex: Literal["F", "M"] | None = p.sex if self._fake.boolean(chance_of_getting_true=90) else None
             last_name: str | None = p.last_name if self._fake.boolean(chance_of_getting_true=60) else None
             user = User(
-                id=p.id,
-                first_name=p.first_name,
-                last_name=last_name,
-                phone=p.phone,
-                sex=sex,
-                birth_date=p.birth_date
+                id=p.id, first_name=p.first_name, last_name=last_name, phone=p.phone, sex=sex, birth_date=p.birth_date
             )
             users.append(user)
         return users
@@ -143,51 +144,38 @@ class DatasetBuilder:
     def _prepare_events(self, state: SimulationState) -> list[Event]:
         events: list[Event] = []
         for r in state.ride_details:
-            if r.start_datetime == r.desired_start_datetime:
-                start_datetime: datetime.datetime = r.start_datetime + datetime.timedelta(seconds=10)
-            else:
-                start_datetime = r.start_datetime
-            events.append(Event(
-                user_id=r.person_id,
-                timestamp=self._to_utc(r.desired_start_datetime),
-                type_id=0  # start_search
-            ))
-            events.append(Event(
-                user_id=r.person_id,
-                timestamp=self._to_utc(start_datetime),
-                type_id=1  # book_scooter
-            ))
-            events.append(Event(
-                user_id=r.person_id,
-                timestamp=self._to_utc(r.end_datetime),
-                type_id=2  # release_scooter
-            ))
+            events.append(
+                Event(
+                    user_id=r.person_id,
+                    timestamp=self._to_utc(r.desired_start_datetime),
+                    type_id=EventType.START_SEARCH,
+                )
+            )
+            events.append(
+                Event(user_id=r.person_id, timestamp=self._to_utc(r.start_datetime), type_id=EventType.BOOK_SCOOTER)
+            )
+            events.append(
+                Event(user_id=r.person_id, timestamp=self._to_utc(r.end_datetime), type_id=EventType.RELEASE_SCOOTER)
+            )
         for cr in state.cancelled_rides:
-            events.append(Event(
-                user_id=cr.person_id,
-                timestamp=self._to_utc(cr.start_datetime),
-                type_id=0  # start_search
-            ))
-            events.append(Event(
-                user_id=cr.person_id,
-                timestamp=self._to_utc(cr.start_datetime) + datetime.timedelta(seconds=cr.find_available_time_s),
-                type_id=3  # cancel_search
-            ))
+            events.append(
+                Event(user_id=cr.person_id, timestamp=self._to_utc(cr.start_datetime), type_id=EventType.START_SEARCH)
+            )
+            events.append(
+                Event(user_id=cr.person_id, timestamp=self._to_utc(cr.cancel_datetime), type_id=EventType.CANCEL_SEARCH)
+            )
         # Introduce duplicates
         num_duplicates: int = int(len(events) * 0.05)
         events_to_duplicate = self._fake.random.choices(events, k=num_duplicates)
         events.extend(events_to_duplicate)
-        events = sorted(events, key=lambda e: e.timestamp)
-        return events
+        return sorted(events, key=lambda e: e.timestamp)
 
     def _to_utc(self, local_datetime: datetime.datetime) -> datetime.datetime:
         return local_datetime.replace(tzinfo=self._timezone).astimezone(datetime.UTC).replace(tzinfo=None)
 
     def _dump_weather(self, weather: list[DailyWeather]):
         df = pd.DataFrame([w.model_dump() for w in weather])
-        self._data_manager.dump_text(
-            df.to_json(orient='records', index=False, date_format='iso', indent=2), 'weather.json'
-        )
+        self._data_manager.dump_json(df, "weather.json")
 
     def _dump_models_to_parquet(self, data: Sequence[BaseModel], file_name: str):
         data_dict: list[dict] = [d.model_dump() for d in data]

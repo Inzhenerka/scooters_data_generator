@@ -1,9 +1,11 @@
 from pathlib import Path
+
 import folium
-from networkx import MultiDiGraph
 import osmnx as ox
 from folium.plugins import MarkerCluster
+from networkx import MultiDiGraph
 from shapely.geometry import Polygon
+
 from scooters_data_generator.city_utils import CityZone, ZoneParking
 
 
@@ -15,7 +17,7 @@ def plot_city_zone(city_zone: CityZone, file: Path):
     fm = folium.Map(location=(center.y, center.x), zoom_start=12)
 
     folium.Polygon(
-        locations=[(lat, lon) for lon, lat in zone_polygon.exterior.coords], color='blue', fill=True, fill_color='cyan'
+        locations=[(lat, lon) for lon, lat in zone_polygon.exterior.coords], color="blue", fill=True, fill_color="cyan"
     ).add_to(fm)
 
     parking_cluster = MarkerCluster().add_to(fm)

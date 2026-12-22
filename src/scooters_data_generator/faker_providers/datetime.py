@@ -1,51 +1,16 @@
-from typing import Literal
-from collections import OrderedDict
 import datetime
+
 from faker.providers import BaseProvider
 
 
 class DatetimeProvider(BaseProvider):
-
     def datetime_within_day(
-            self,
-            date: datetime.date,
-            night_chance: int = 50,
-            day_start_hour: int = 6,
-            night_start_hour: int = 22
-    ):
-        day_chance: int = 100 - night_chance
-        periods: list[tuple[Literal['day', 'night'], int, int]] = [
-            ('day', day_start_hour, night_start_hour),
-            ('night', night_start_hour, 24),
-            ('night', 0, day_start_hour)
-        ]
+        self, date: datetime.date, start_hour: int = 6, peak_hour: int = 18, end_hour: int = 24
+    ) -> datetime.datetime:
+        """Random time that is most likely near the peak hour; hours after 24 belong to the next day"""
+        hour: float = self.generator.random.triangular(start_hour, end_hour, peak_hour)
+        return datetime.datetime.combine(date, datetime.time()) + datetime.timedelta(seconds=int(hour * 3600))
 
-        # Choose period based on weights
-        period_name, start_hour, end_hour = self.generator.random_elements(
-            elements=OrderedDict(zip(periods, [day_chance, night_chance / 2, night_chance / 2])),
-            length=1,
-            use_weighting=True
-        )[0]
-
-        # Generate a random hour, minute, and second within the chosen period
-        hour: int = self.generator.random_int(start_hour, end_hour - 1)
-        minute: int = self.generator.random_int(0, 59)
-        second: int = self.generator.random_int(0, 59)
-
-        # Handle the case for night time rolling over to the next day
-        if period_name == 'night' and start_hour == 0:
-            date += datetime.timedelta(days=1)
-
-        # Construct and return the datetime
-        return datetime.datetime.combine(
-            date, datetime.datetime.min.time()
-        ) + datetime.timedelta(hours=hour, minutes=minute, seconds=second)
-
-    def datetime_near(self, dt: datetime.datetime, std_seconds: int):
-        # Generate a normally distributed offset in seconds using Faker's random generator
-        offset_seconds: int = int(self.generator.random.gauss(mu=0, sigma=std_seconds))
-        # Create a timedelta based on the offset
-        offset = datetime.timedelta(seconds=offset_seconds)
-        # Add the offset to the given datetime to get the random datetime
-        random_datetime = dt + offset
-        return random_datetime
+    def datetime_near(self, dt: datetime.datetime, std_seconds: int) -> datetime.datetime:
+        """Random time with a normally distributed deviation from the given one"""
+        return dt + datetime.timedelta(seconds=int(self.generator.random.gauss(mu=0, sigma=std_seconds)))

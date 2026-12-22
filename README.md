@@ -14,8 +14,9 @@ uv sync
 
 ## Running the scripts
 
-The city settings (borders, time zone, season dates, tariff, number of users, mix of names) are
-in `src/scooters_data_generator/city_config.py`. The current city is central Paris, arrondissements 1-11.
+The settings of the city, tariff, users and their trips are described in `pyproject.toml`, in the
+`[tool.scooters_data_generator]` tables. Changing them changes the dataset. The current city is central Paris,
+arrondissements 1-11.
 
 The dataset is created in two steps:
 
@@ -29,7 +30,8 @@ uv run poe generate
 
 The first command downloads the map. It is needed only once. Repeat it only to update the map:
 OpenStreetMap changes over time, so the data will change too. The second command runs five steps in order.
-They can also be run separately. Each step uses the results of the previous ones from the `data/interim` folder:
+They can also be run separately. Each step uses the results of the previous ones from the `data/interim` and
+`data/output` folders:
 
 | Command | What it does |
 |---|---|
@@ -45,7 +47,7 @@ Additional commands:
 |---|---|
 | `plot-zone` | draws the zone with parking and the street graph in the `data/interim` folder |
 | `dump-parking` | recreates `parking.csv` from OpenStreetMap, which changes the dataset |
-| `test` | runs the tests |
+| `test` | runs all tests |
 
 `uv run poe` lists all commands with descriptions.
 
@@ -55,7 +57,7 @@ Additional commands:
 |---|---|---|
 | `data/input` | source files | yes |
 | `data/interim` | downloaded map, results of the steps, zone map and street graph | no |
-| `data/output` | final files for S3 | no |
+| `data/output` | final files for publishing | no |
 
 The final files are `trips.parquet`, `users.parquet`, `events.parquet`, `payments.parquet`, `weather.json`,
 `version.txt` and the `scooters.duckdb` database.
@@ -63,7 +65,8 @@ The final files are `trips.parquet`, `users.parquet`, `events.parquet`, `payment
 The `scooters.duckdb` database contains the `trips`, `users` and `events` tables in the `scooters_raw` schema.
 It requires DuckDB 2 or newer.
 
-The source files are `models.csv` (scooter models), `names.csv` (user names) and `parking.csv` (parking coordinates).
+The source files are `models.csv` (scooter models and their popularity from 1 to 5), `names.csv` (user names)
+and `parking.csv` (parking coordinates).
 Repeated coordinates in `parking.csv` are not an error: they are several parking lots at one point.
 `parking.csv` was created from OpenStreetMap with the `dump-parking` command, there is no need to run it again.
 
@@ -75,18 +78,20 @@ uv build
 
 ## Releasing a new version
 
-A GitHub release is created automatically on push to the `main` branch.
-
-⚠️ Do not forget to upload the data files to S3 ⚠️
+A GitHub release is created automatically on push to the `main` branch if the code, `pyproject.toml` or the workflow
+has changed. The data files are uploaded to S3 manually.
 
 ## Published datasets
 
-- [version.txt](https://inzhenerka-public.s3.eu-west-1.amazonaws.com/scooters_data_generator/version.txt) - current version of the data
-- [events.parquet](https://inzhenerka-public.s3.eu-west-1.amazonaws.com/scooters_data_generator/events.parquet) - events from the scooter sharing mobile app
-- [payments.parquet](https://inzhenerka-public.s3.eu-west-1.amazonaws.com/scooters_data_generator/payments.parquet) - user payments for trips
-- [trips.parquet](https://inzhenerka-public.s3.eu-west-1.amazonaws.com/scooters_data_generator/trips.parquet) - user trips on scooters
-- [users.parquet](https://inzhenerka-public.s3.eu-west-1.amazonaws.com/scooters_data_generator/users.parquet) - scooter sharing users
-- [weather.json](s3://inzhenerka-public/scooters_data_generator/weather.json) - daily weather data
+<!-- Replace https://example.com/TODO with the address of the published files -->
+
+- [scooters.duckdb](https://example.com/TODO/scooters.duckdb) - database with trips, users and events
+- [trips.parquet](https://example.com/TODO/trips.parquet) - user trips on scooters
+- [users.parquet](https://example.com/TODO/users.parquet) - scooter sharing users
+- [events.parquet](https://example.com/TODO/events.parquet) - events from the scooter sharing mobile app
+- [payments.parquet](https://example.com/TODO/payments.parquet) - user payments for trips
+- [weather.json](https://example.com/TODO/weather.json) - daily weather data
+- [version.txt](https://example.com/TODO/version.txt) - current version of the data
 
 ## Automated upload
 

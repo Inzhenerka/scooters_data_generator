@@ -21,6 +21,7 @@ dependencies = [
     "scipy==1.18.1",
     "numpy==2.5.5",
     "duckdb==2.0.1",
+    "pydantic-settings==2.16.4",
 ]
 requires-python = ">=3.13,<3.14"
 
@@ -51,8 +52,82 @@ simulate = { cmd = "python scripts/run_simulation.py", help = "Simulate the plan
 prepare-datasets = { cmd = "python scripts/prepare_datasets.py", help = "Create the final files" }
 report = { cmd = "python scripts/plot_report.py", help = "Draw the dataset report for README" }
 plot-zone = { cmd = "python scripts/plot_city_zone.py", help = "Draw the zone with parking and the street graph" }
-test = { cmd = "pytest", help = "Run tests" }
+test = { cmd = "pytest", help = "Run all tests" }
 
 [tool.poe.tasks.generate]
 sequence = ["prepare-zone", "plan", "simulate", "prepare-datasets", "report"]
 help = "Generate the dataset from the downloaded map, all steps in a row"
+
+# Settings of the dataset, all chances are in percent
+[tool.scooters_data_generator]
+city = "Paris"
+regions = [  # OpenStreetMap place queries, used by dump-geo
+    "Paris 1er Arrondissement, Paris, France",
+    "Paris 2e Arrondissement, Paris, France",
+    "Paris 3e Arrondissement, Paris, France",
+    "Paris 4e Arrondissement, Paris, France",
+    "Paris 5e Arrondissement, Paris, France",
+    "Paris 6e Arrondissement, Paris, France",
+    "Paris 7e Arrondissement, Paris, France",
+    "Paris 8e Arrondissement, Paris, France",
+    "Paris 9e Arrondissement, Paris, France",
+    "Paris 10e Arrondissement, Paris, France",
+    "Paris 11e Arrondissement, Paris, France",
+]
+timezone = "Europe/Paris"
+season_start = 2023-06-01
+season_end = 2023-08-31  # inclusive
+holidays = [  # people ride as on weekends
+    2023-07-14,  # Bastille Day
+    2023-08-15,  # Assumption Day
+]
+parking_count = 300  # used by dump-parking, includes hotspots
+parking_capacity = 8  # scooters
+neighbor_distance_m = 300  # people are ready to walk to another parking lot within this distance
+scooters_count = 370
+
+[tool.scooters_data_generator.hotspots]  # extra parking lots at popular places, used by dump-parking
+eiffel_tower = { lat = 48.8584, lon = 2.2945, parking_count = 7 }
+louvre = { lat = 48.8606, lon = 2.3376, parking_count = 5 }
+gare_du_nord = { lat = 48.8809, lon = 2.3553, parking_count = 4 }
+bastille = { lat = 48.8532, lon = 2.3692, parking_count = 3 }
+republique = { lat = 48.8675, lon = 2.3638, parking_count = 3 }
+
+[tool.scooters_data_generator.tariff]  # euros per minute
+day = 0.2
+night = 0.1
+day_start_hour = 6
+night_start_hour = 22
+
+[tool.scooters_data_generator.persons]
+count = 1000
+phone_mask = "+3363998####"  # numbers reserved for fiction in France
+teenager_chance = 8  # under 18, but claim to be 18 to get access to the service
+joker_chance = 1  # claim to be about 100
+commuter_chance = 40  # ride to work, only for people of 18-64
+newcomer_chance = 30  # join during the first half of the season
+occasional_trip_chance = 20  # median chance of a trip for fun on a workday
+
+[tool.scooters_data_generator.persons.name_origins]  # shares of name groups from names.csv
+french = 50
+maghrebi = 15
+west_african = 10
+british = 7
+italian = 6
+spanish = 6
+german = 6
+
+[tool.scooters_data_generator.persons.special]  # Easter eggs: person ID, sex and name
+2 = ["M", "Danila", "Katalkin"]
+100 = ["M", "Anton", "Umny"]
+404 = ["F", "Anna", "Karenina"]
+555 = ["M", "Pavel", "Kousmichoff"]
+777 = ["F", "Masha", "Medvedeva"]
+
+[tool.scooters_data_generator.rides]
+weekday_end_hour = 26  # trips for fun end at 2 a.m. of the next day
+weekend_end_hour = 30  # and at 6 a.m. after Friday and Saturday nights
+weekend_work_chance = 25  # chance to ride to work on a day off, relative to a workday
+work_trip_std_s = 600  # daily deviation from the usual time of a work trip, seconds
+rain_skip_chance = 50  # chance to cancel a trip because of rain
+speed_std = 8  # deviation from the usual speed of a person, percent
