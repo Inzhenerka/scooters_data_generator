@@ -112,8 +112,8 @@ uv build
 
 ## Releasing a new version
 
-On push to the `main` branch GitHub Actions generates and checks the dataset. If there are new features or fixes,
-it creates a release and attaches all the final files to it.
+On push to the `main` branch GitHub Actions checks the code, then generates and checks the dataset. If there are new
+features or fixes, it creates a release, attaches all the final files to it and updates the reports on this page.
 
 ## Published datasets
 
