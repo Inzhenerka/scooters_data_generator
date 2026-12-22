@@ -18,6 +18,7 @@ from scooters_data_generator.extra_files import (
     PUBLISHED_INPUT_FILES,
     prepare_city_stats,
     prepare_event_types,
+    prepare_metadata,
     prepare_scooters,
 )
 from scooters_data_generator.faker_providers.datetime import DatetimeProvider
@@ -87,7 +88,8 @@ def generate(data_dir: Path) -> dict[str, pd.DataFrame]:
     dm.dump_pickle(plan, "plan.pickle")
     dm.dump_pickle(RideSimulator().simulate_rides(plan=plan, city_zone=city_zone), "state.pickle")
     builder = DatasetBuilder(dm, fake=fake, timezone=SETTINGS.timezone)
-    builder.prepare_data("state.pickle", plan_file="plan.pickle", tariff=SETTINGS.tariff)
+    metadata = prepare_metadata(DataManager().load_csv("metadata.csv"), version="1.2.3")
+    builder.prepare_data("state.pickle", plan_file="plan.pickle", tariff=SETTINGS.tariff, metadata=metadata)
     return {name: dm.load_parquet(f"{name}.parquet") for name in TABLES}
 
 
@@ -365,6 +367,8 @@ def test_database_matches_parquet_files(tmp_path):
             assert table.types == parquet.types
             assert table.fetchall() == parquet.fetchall()
             assert table.shape == data[name].shape
+        metadata = dict(connection.table("scooters_raw.metadata").fetchall())
+        assert metadata["version"] == "1.2.3"
 
 
 def test_generation_is_reproducible(tmp_path):

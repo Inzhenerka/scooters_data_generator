@@ -15,6 +15,11 @@ TRIPS_SAMPLE_SIZE = 50
 TRIPS_SAMPLE_COLUMNS = ["id", "user_id", "scooter_hw_id", "started_at", "finished_at", "distance", "price"]
 
 
+def prepare_metadata(metadata: pd.DataFrame, version: str) -> pd.DataFrame:
+    """Metadata of the dataset with its version in the first row"""
+    return pd.concat([pd.DataFrame({"key": ["version"], "value": [version]}), metadata], ignore_index=True)
+
+
 def prepare_scooters(models: pd.DataFrame, scooters: Iterable[Scooter]) -> pd.DataFrame:
     """Scooter models with the number of scooters in the city"""
     counts = pd.Series([s.hardware_id for s in scooters]).value_counts()

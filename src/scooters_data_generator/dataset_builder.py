@@ -2,7 +2,6 @@ import datetime
 import logging
 from collections.abc import Sequence
 from enum import IntEnum
-from importlib.metadata import version
 from typing import Literal
 from zoneinfo import ZoneInfo
 
@@ -72,7 +71,7 @@ class DatasetBuilder:
         self._timezone = ZoneInfo(timezone)
         self._logger = logging.getLogger(type(self).__name__)
 
-    def prepare_data(self, state_file: str, plan_file: str, tariff: Tariff):
+    def prepare_data(self, state_file: str, plan_file: str, tariff: Tariff, metadata: pd.DataFrame):
         self._logger.info("Loading state from %s", state_file)
         state: SimulationState = self._data_manager.load_pickle(state_file)
         self._logger.info("Loading plan from %s", plan_file)
@@ -90,12 +89,12 @@ class DatasetBuilder:
         self._logger.info("Preparing database")
         self._data_manager.dump_duckdb(
             {"trips": "trips.parquet", "users": "users.parquet", "events": "events.parquet"},
+            metadata=metadata,
             schema="scooters_raw",
             file_name="scooters.duckdb",
         )
         self._logger.info("Preparing weather")
         self._dump_weather(plan.weather)
-        self._data_manager.dump_text(version("scooters_data_generator") + "\n", "version.txt")
 
     def _prepare_trips_and_payments(self, state: SimulationState, tariff: Tariff) -> tuple[list[Trip], list[Payment]]:
         trips: list[Trip] = []

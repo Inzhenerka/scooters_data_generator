@@ -13,7 +13,7 @@ uv run poe check
 |---|---|
 | A1 | Trips and weather for every day from 1 June to 31 August 2023 |
 | A2 | 30-60 thousand trips, 900-1100 users, a database of up to 5 MB |
-| A3 | The database contains the same trips, users and events as the separate files |
+| A3 | The database contains the same trips, users, events and metadata (version and source) as the separate files |
 | A4 | Texts are in English letters without diacritics, phone numbers are fictional |
 
 ## B. Consistency

@@ -62,17 +62,15 @@ class DataManager:
     def dump_json(self, data: pd.DataFrame, file_name: str) -> None:
         data.to_json(self.output_dir / file_name, orient="records", index=False, date_format="iso", indent=2)
 
-    def dump_text(self, data: str, file_name: str) -> None:
-        (self.output_dir / file_name).write_text(data)
-
-    def dump_duckdb(self, parquet_files: dict[str, str], schema: str, file_name: str) -> None:
-        """Create a database with a table for every given parquet file"""
+    def dump_duckdb(self, parquet_files: dict[str, str], metadata: pd.DataFrame, schema: str, file_name: str) -> None:
+        """Create a database with a table for every given parquet file and the metadata"""
         file_path = self.output_dir / file_name
         file_path.unlink(missing_ok=True)
         with duckdb.connect(file_path) as connection:
             connection.execute(f"create schema {schema}")
             for table, parquet_file in parquet_files.items():
                 connection.read_parquet(str(self.output_dir / parquet_file)).create(f"{schema}.{table}")
+            connection.from_df(metadata).create(f"{schema}.metadata")
 
     def copy_input_file(self, file_name: str) -> None:
         shutil.copy(self.input_dir / file_name, self.output_dir)

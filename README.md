@@ -68,13 +68,12 @@ The final files:
 
 | File | Contents |
 |---|---|
-| `scooters.duckdb` | database with the `trips`, `users` and `events` tables in the `scooters_raw` schema, requires DuckDB 2 or newer |
+| `scooters.duckdb` | database with the `trips`, `users`, `events` and `metadata` tables in the `scooters_raw` schema, requires DuckDB 2 or newer |
 | `trips.parquet` | user trips on scooters |
 | `users.parquet` | scooter sharing users |
 | `events.parquet` | events from the scooter sharing mobile app |
 | `payments.parquet` | user payments for trips |
 | `weather.json` | daily weather data |
-| `version.txt` | version of the data |
 
 Small additional files:
 
@@ -88,11 +87,13 @@ Small additional files:
 | `event_types.csv` | names of the event types |
 | `age_groups.csv` | example of age groups |
 | `maintenance_policies.csv` | types of scooter maintenance |
+| `metadata.csv` | version and source of the data |
 
 The source files are `models.csv` (scooter models and their popularity from 1 to 5), `names.csv` (user names),
 `parking.csv` (parking coordinates), `other_cities.csv` (invented statistics of the other cities)
 and `streets.graphml.gz` (graph of the walkable streets). `age_groups.csv`, `costs.csv`, `districts.geojson`
-and `maintenance_policies.csv` are source files too, they are published without changes.
+and `maintenance_policies.csv` are source files too, they are published without changes. `metadata.csv` is a source file
+as well, the version of the data is added to it.
 Repeated coordinates in `parking.csv` are not an error: they are several parking lots at one point.
 
 The streets, parking and district borders come from OpenStreetMap, © OpenStreetMap contributors, and are available under

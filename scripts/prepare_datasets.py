@@ -1,4 +1,5 @@
 import logging
+from importlib.metadata import version
 
 from faker import Faker
 
@@ -8,6 +9,7 @@ from scooters_data_generator.extra_files import (
     PUBLISHED_INPUT_FILES,
     prepare_city_stats,
     prepare_event_types,
+    prepare_metadata,
     prepare_scooters,
     prepare_trips_sample,
 )
@@ -20,7 +22,9 @@ dm = DataManager()
 fake = Faker()
 Faker.seed(0)
 builder = DatasetBuilder(dm, fake=fake, timezone=SETTINGS.timezone)
-builder.prepare_data("sim_state.pickle", plan_file="simulation_plan.pickle", tariff=SETTINGS.tariff)
+metadata = prepare_metadata(dm.load_csv("metadata.csv"), version=version("scooters_data_generator"))
+dm.dump_csv(metadata, "metadata.csv")
+builder.prepare_data("sim_state.pickle", plan_file="simulation_plan.pickle", tariff=SETTINGS.tariff, metadata=metadata)
 
 state: SimulationState = dm.load_pickle("sim_state.pickle")
 trips = dm.load_parquet("trips.parquet")

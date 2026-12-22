@@ -21,6 +21,7 @@ CSV_FILES = [
     "event_types",
     "age_groups",
     "maintenance_policies",
+    "metadata",
 ]
 
 
@@ -83,10 +84,11 @@ def test_a2_size_is_suitable(db, output_dir):
 
 def test_a3_database_matches_files(db, output_dir):
     db.execute(f"attach if not exists '{output_dir / 'scooters.duckdb'}' as published (read_only)")
-    for name in ["trips", "users", "events"]:
+    for name in ["trips", "users", "events", "metadata"]:
         published = f"published.scooters_raw.{name}"
         assert value(db, f"select count(*) from {published}") == value(db, f"select count(*) from {name}")
         assert value(db, f"select count(*) from (from {name} except all from {published})") == 0
+    assert db.sql("select key from metadata").fetchall() == [("version",), ("source",)]
 
 
 def test_a4_texts_are_english(db, output_dir):
