@@ -38,10 +38,15 @@ version_toml = [
 dev = [
     "poethepoet==0.49.0",
     "pytest==9.2.0",
+    "ruff==0.17.8",
+    "ty==1.5.0",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
 
 [tool.poe.tasks]
 dump-geo = { cmd = "python scripts/dump_geo.py", help = "Download the street graph and the city borders from OpenStreetMap" }
@@ -59,6 +64,10 @@ test = { cmd = "pytest", help = "Run all tests" }
 [tool.poe.tasks.generate]
 sequence = ["prepare-zone", "plan", "simulate", "prepare-datasets", "prepare-course", "check", "report"]
 help = "Generate the dataset from the downloaded map, all steps in a row"
+
+[tool.poe.tasks.prep]
+sequence = [{ cmd = "ruff check --fix" }, { cmd = "ruff format" }, { cmd = "ty check" }, "test"]
+help = "Prepare the code for a commit: fix the formatting and run all checks"
 
 # Settings of the dataset, all chances are in percent
 [tool.scooters_data_generator]

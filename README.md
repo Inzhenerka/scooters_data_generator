@@ -52,6 +52,7 @@ Additional commands:
 | `plot-zone` | draws the zone with parking and the street graph in the `data/interim` folder |
 | `dump-parking` | recreates `parking.csv` from OpenStreetMap, which changes the dataset |
 | `test` | runs all tests, including `check` if the dataset is generated |
+| `prep` | prepares the code for a commit: fixes the formatting with ruff, checks types with ty and runs all tests |
 
 `uv run poe` lists all commands with descriptions.
 

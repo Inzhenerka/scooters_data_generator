@@ -14,16 +14,16 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: ⚙️ Setup Python
-              uses: actions/setup-python@v5
+              uses: actions/setup-python@v7.1.0
               with:
                   python-version: "3.13"
 
             - name: 🔃 Checkout code
-              uses: actions/checkout@v2
+              uses: actions/checkout@v7.0.1
               with:
                   fetch-depth: 0
 
             - name: 📢 Semantic Release
-              uses: relekang/python-semantic-release@master
+              uses: python-semantic-release/python-semantic-release@v10.7.0
               with:
                   github_token: ${{ secrets.GITHUB_TOKEN }}
