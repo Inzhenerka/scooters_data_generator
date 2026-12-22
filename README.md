@@ -56,7 +56,7 @@ Additional commands:
 |---|---|---|
 | `data/input` | source files | yes |
 | `data/interim` | results of the steps, zone map and street graph | no |
-| `data/output` | final files for publishing | no |
+| `data/output` | final files | no, attached to the [releases](#published-datasets) |
 
 The final files:
 
@@ -112,20 +112,13 @@ uv build
 
 ## Releasing a new version
 
-A GitHub release is created automatically on push to the `main` branch if the code, `pyproject.toml` or the workflow
-has changed. The data files are uploaded to S3 manually.
+On push to the `main` branch GitHub Actions generates and checks the dataset. If there are new features or fixes,
+it creates a release and attaches all the final files to it.
 
 ## Published datasets
 
-<!-- Replace https://example.com/TODO with the address of the published files -->
-
-- [scooters.duckdb](https://example.com/TODO/scooters.duckdb) - database with trips, users and events
-- [trips.parquet](https://example.com/TODO/trips.parquet) - user trips on scooters
-- [users.parquet](https://example.com/TODO/users.parquet) - scooter sharing users
-- [events.parquet](https://example.com/TODO/events.parquet) - events from the scooter sharing mobile app
-- [payments.parquet](https://example.com/TODO/payments.parquet) - user payments for trips
-- [weather.json](https://example.com/TODO/weather.json) - daily weather data
-- [version.txt](https://example.com/TODO/version.txt) - current version of the data
+Download the final files from the latest [release](https://github.com/Inzhenerka/scooters_data_generator/releases/latest).
+In code, use the link to a file of a specific release, so that the data does not change with the next one.
 
 ## Automated upload
 
