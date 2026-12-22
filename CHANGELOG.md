@@ -2,6 +2,30 @@
 
 <!-- version list -->
 
+## v2.1.0 (2026-12-22)
+
+### Continuous Integration
+
+- Update uv.lock in the release commit
+  ([`7df5dd7`](https://github.com/Inzhenerka/scooters_data_generator/commit/7df5dd795494775809f634cd08dafa4c1b7e69c0))
+
+### Documentation
+
+- Add the license
+  ([`7d37633`](https://github.com/Inzhenerka/scooters_data_generator/commit/7d3763395ccf0d0102c43b96cc2fe39438e3ebce))
+
+- Add the Roulissimo name and logo
+  ([`628c6ae`](https://github.com/Inzhenerka/scooters_data_generator/commit/628c6aef810c61de3d342b9b9e40be40ef91e1c1))
+
+- Remove the data bot link
+  ([`9a19ff9`](https://github.com/Inzhenerka/scooters_data_generator/commit/9a19ff93811a8f7b7aeafd6bf612c688fb473b46))
+
+### Features
+
+- Add metadata to the dataset
+  ([`ce51ff9`](https://github.com/Inzhenerka/scooters_data_generator/commit/ce51ff988f4027ef37850d3133fa9f35755841a4))
+
+
 ## v2.0.1 (2026-12-22)
 
 ### Bug Fixes
