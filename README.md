@@ -2,7 +2,7 @@
 
 For the simulator course ["dbt for data engineers and analysts"](https://inzhenerka.tech/dbt)
 
-![Map of trips in central Paris: the brighter the street, the more trips go along it](images/trip_map.png)
+![Dataset report: trip map of central Paris, trips by day and hour, users, prices and special cases](images/report.png)
 
 ## Installing dependencies
 
@@ -28,7 +28,7 @@ uv run poe generate
 ```
 
 The first command downloads the map. It is needed only once. Repeat it only to update the map:
-OpenStreetMap changes over time, so the data will change too. The second command runs four steps in order.
+OpenStreetMap changes over time, so the data will change too. The second command runs five steps in order.
 They can also be run separately. Each step uses the results of the previous ones from the `data/interim` folder:
 
 | Command | What it does |
@@ -37,12 +37,12 @@ They can also be run separately. Each step uses the results of the previous ones
 | `plan` | plans the trips |
 | `simulate` | simulates the trips |
 | `prepare-datasets` | creates the final files |
+| `report` | draws the report `images/report.png` shown above |
 
 Additional commands:
 
 | Command | What it does |
 |---|---|
-| `plot-trips` | draws the trip map `images/trip_map.png` for this file, worth updating when the data changes |
 | `plot-zone` | draws the zone with parking and the street graph in the `data/interim` folder |
 | `dump-parking` | recreates `parking.csv` from OpenStreetMap, which changes the dataset |
 | `test` | runs the tests |

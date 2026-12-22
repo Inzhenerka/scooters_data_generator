@@ -1,27 +1,24 @@
 from collections import Counter
 from collections.abc import Iterable
-from pathlib import Path
 import networkx as nx
 import numpy as np
 import osmnx as ox
+from matplotlib.axes import Axes
 from matplotlib.collections import LineCollection
 from matplotlib.colors import LinearSegmentedColormap, LogNorm
-from matplotlib.figure import Figure
 from networkx import MultiDiGraph
+from scipy.sparse.csgraph import dijkstra
 
 type Segment = tuple[int, int]  # sorted IDs of adjacent graph nodes
 type Point = tuple[float, float]
 
 BACKGROUND_COLOR = '#070d19'
 STREET_COLOR = '#24364f'
-TITLE_COLOR = '#dfe8f5'
 CREDIT_COLOR = '#7f92ad'
 TRIPS_COLORMAP = LinearSegmentedColormap.from_list(
     'trips', ['#4a0f3f', '#8c1d40', '#d1432b', '#f58a1f', '#ffd23f', '#fff6cf']
 )
 CONTRAST = 2.2  # higher values leave fewer bright streets
-FIGURE_WIDTH = 12.0
-MARGIN_M = 150
 
 
 def get_streets(city_graph: MultiDiGraph) -> nx.Graph:
@@ -31,20 +28,29 @@ def get_streets(city_graph: MultiDiGraph) -> nx.Graph:
 
 def count_segment_trips(streets: nx.Graph, trips: Iterable[tuple[int, int]]) -> Counter[Segment]:
     """Number of trips over every street segment if each trip takes the shortest path between its nodes"""
-    destinations: dict[int, Counter[int]] = {}
-    for start_node, finish_node in trips:
-        destinations.setdefault(start_node, Counter())[finish_node] += 1
+    trip_counts: Counter[tuple[int, int]] = Counter(trips)
+    nodes: list[int] = list(streets)
+    index: dict[int, int] = {node: i for i, node in enumerate(nodes)}
+    start_nodes: list[int] = list({start_node for start_node, _ in trip_counts})
+    _, predecessors = dijkstra(
+        nx.to_scipy_sparse_array(streets, weight='length'),
+        indices=[index[node] for node in start_nodes],
+        return_predecessors=True
+    )
+    # Lists are faster than arrays when elements are read one by one
+    previous_nodes: dict[int, list[int]] = dict(zip(start_nodes, predecessors.tolist()))
 
     segment_trips: Counter[Segment] = Counter()
-    for start_node, finish_nodes in destinations.items():
-        paths: dict[int, list[int]] = nx.single_source_dijkstra_path(streets, start_node, weight='length')
-        for finish_node, trips_count in finish_nodes.items():
-            for u, v in nx.utils.pairwise(paths[finish_node]):
-                segment_trips[min(u, v), max(u, v)] += trips_count
+    for (start_node, finish_node), trips_count in trip_counts.items():
+        node = finish_node
+        while node != start_node:
+            previous_node = nodes[previous_nodes[start_node][index[node]]]
+            segment_trips[min(node, previous_node), max(node, previous_node)] += trips_count
+            node = previous_node
     return segment_trips
 
 
-def plot_trips(city_graph: MultiDiGraph, trips: Iterable[tuple[int, int]], title: str, file: Path) -> None:
+def plot_trips(ax: Axes, city_graph: MultiDiGraph, trips: Iterable[tuple[int, int]]) -> None:
     streets = get_streets(city_graph)
     # The busiest segments are drawn last, on top of the others
     segments, counts = zip(*reversed(count_segment_trips(streets, trips).most_common()))
@@ -52,25 +58,19 @@ def plot_trips(city_graph: MultiDiGraph, trips: Iterable[tuple[int, int]], title
     colors = TRIPS_COLORMAP(intensity)
     lines = [_get_segment_line(streets, segment) for segment in segments]
 
-    x_coords, y_coords = zip(*(_get_node_point(streets, node) for node in streets))
-    x_min, x_max = min(x_coords) - MARGIN_M, max(x_coords) + MARGIN_M
-    y_min, y_max = min(y_coords) - MARGIN_M, max(y_coords) + MARGIN_M
-
-    fig = Figure(figsize=(FIGURE_WIDTH, FIGURE_WIDTH * (y_max - y_min) / (x_max - x_min)), facecolor=BACKGROUND_COLOR)
-    ax = fig.add_axes((0, 0, 1, 1))
-    ax.set(xlim=(x_min, x_max), ylim=(y_min, y_max))
-    ax.set_axis_off()
+    ax.set(xticks=[], yticks=[], facecolor=BACKGROUND_COLOR)
+    ax.spines[:].set_visible(False)
+    ax.margins(0.03)
+    ax.set_aspect('equal', adjustable='datalim')
     ax.add_collection(LineCollection(
         [_get_segment_line(streets, segment) for segment in streets.edges], colors=STREET_COLOR, linewidths=0.35
     ))
     # Wide transparent lines make the streets glow
     ax.add_collection(LineCollection(lines, colors=colors, linewidths=1.5 + 4.5 * intensity, alpha=0.1))
     ax.add_collection(LineCollection(lines, colors=colors, linewidths=0.5 + 1.6 * intensity, capstyle='round'))
-    ax.text(0.012, 0.97, title, transform=ax.transAxes, color=TITLE_COLOR, fontsize=26, fontweight='bold', va='top')
     ax.text(
         0.99, 0.012, '© OpenStreetMap contributors', transform=ax.transAxes, color=CREDIT_COLOR, fontsize=9, ha='right'
     )
-    fig.savefig(file, dpi=100)
 
 
 def _get_node_point(streets: nx.Graph, node: int) -> Point:

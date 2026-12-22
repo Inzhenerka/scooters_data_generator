@@ -18,7 +18,8 @@ from scooters_data_generator.faker_providers.scooter import ScooterProvider
 from scooters_data_generator.faker_providers.weather import WeatherProvider
 from scooters_data_generator.planner import Planner
 from scooters_data_generator.ride_simulator import RideSimulator
-from scooters_data_generator.vis.plot_trips import count_segment_trips, get_streets, plot_trips
+from scooters_data_generator.vis.plot_report import plot_report
+from scooters_data_generator.vis.plot_trips import count_segment_trips, get_streets
 
 PARKING = [(48.850, 2.340), (48.855, 2.345), (48.860, 2.350)]
 OUTSIDE_PARKING = (48.900, 2.340)
@@ -138,7 +139,16 @@ def test_trips_are_counted_on_every_segment_of_the_path():
     assert count_segment_trips(streets, [(0, 2), (2, 0), (1, 0), (1, 1)]) == {(0, 1): 3, (1, 2): 2}
 
 
-def test_trip_map_is_saved(tmp_path):
-    file = tmp_path / 'trip_map.png'
-    plot_trips(make_city_zone().graph, [(0, 2), (0, 1)], title='TEST', file=file)
+def test_report_is_saved(tmp_path):
+    generate(tmp_path)
+    output_dir = tmp_path / 'output'
+    file = tmp_path / 'report.png'
+    plot_report(
+        database=output_dir / 'scooters.duckdb',
+        weather=output_dir / 'weather.json',
+        city_zone=make_city_zone(),
+        timezone=CITY.timezone,
+        title='TEST',
+        file=file
+    )
     assert file.stat().st_size > 0
