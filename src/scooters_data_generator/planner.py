@@ -13,8 +13,9 @@ class DailyWeather(BaseModel):
 
 
 class RidePlannerConfig(BaseModel):
-    weekday_night_chance: int = 3
-    weekend_night_chance: int = 7
+    weekday_night_chance: int = 8
+    weekend_night_chance: int = 20  # Friday and Saturday nights
+    weekend_work_chance: int = 40
     work_trip_std_s: int = 60 * 10
     rain_skip_chance: int = 50
 
@@ -95,20 +96,23 @@ class Planner:
         for weather in historical_weather:
             date: datetime.date = weather.date
             weather_condition: WeatherCondition = weather.condition
+            # A night continues after midnight, so the weekend nights start on Friday and Saturday
+            is_weekend_night: bool = date.weekday() in (4, 5)
+            night_chance: int = config.weekend_night_chance if is_weekend_night else config.weekday_night_chance
             for person in persons:
                 if date.weekday() < 5:
                     trip_chance: int = person.occasional_workday_trip_chance
-                    night_chance: int = config.weekday_night_chance
+                    work_chance: int = 100
                 else:
                     trip_chance = person.occasional_weekend_trip_chance
-                    night_chance = config.weekend_night_chance
+                    work_chance = config.weekend_work_chance
                 if (
                         self._fake.boolean(chance_of_getting_true=trip_chance)
                         and not self._check_skip_trip(person, weather_condition, config)
                 ):
                     dt: datetime.datetime = self._fake.datetime_within_day(date, night_chance=night_chance)
                     self._add_ride(rides, person.id, dt, parking)
-                if person.work_trips:
+                if person.work_trips and self._fake.boolean(chance_of_getting_true=work_chance):
                     dt_work: datetime.datetime = self._fake.datetime_near(
                         self._datetime_from_hour(date, person.work_start_hour), std_seconds=config.work_trip_std_s
                     )

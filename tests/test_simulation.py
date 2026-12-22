@@ -90,7 +90,29 @@ def test_datasets_are_consistent(tmp_path):
     assert users.set_index('id').loc[2, 'first_name'] == 'Danila'
     assert trips['started_at'].dt.date.max() == SEASON_END
     assert events['timestamp'].is_monotonic_increasing
-    assert events.duplicated().any()  # the course teaches to remove them
+
+
+def test_datasets_keep_defects_for_course(tmp_path):
+    data = generate(tmp_path)
+    trips, users, events = data['trips'], data['users'], data['events']
+    assert events.duplicated().any()
+    assert users['sex'].isna().any()
+    zero_trips = trips[trips['started_at'] == trips['finished_at']]
+    assert len(zero_trips) > 0
+    assert (zero_trips['price'] == 0).all()
+    assert ((trips['price'] == 0) & (trips['started_at'] < trips['finished_at'])).any()  # free trips
+
+
+def test_weekends_have_fewer_trips(tmp_path):
+    trips = generate(tmp_path)['trips']
+    is_weekend = trips['started_at'].dt.day_of_week >= 5  # the test season has two workdays and two weekend days
+    assert 0 < is_weekend.sum() < (~is_weekend).sum()
+
+
+def test_first_names_identify_sex():
+    names = DataManager().load_csv('names.csv')
+    male_names, female_names = (set(names.loc[names['kind'] == kind, 'name']) for kind in ('male', 'female'))
+    assert male_names.isdisjoint(female_names)
 
 
 def test_database_matches_parquet_files(tmp_path):
