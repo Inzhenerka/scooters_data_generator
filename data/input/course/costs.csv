@@ -1,0 +1,4 @@
+month,scooter_cost,scooter_lifetime_km,maintenance_per_km,electricity_per_km,staff_cost,office_cost,it_cost
+2023-06-01,600,3000,0.12,0.02,18000,4000,1500
+2023-07-01,600,3000,0.11,0.02,20000,4500,1600
+2023-08-01,650,3000,0.10,0.02,27000,4500,1400

@@ -1,9 +1,11 @@
 import pickle
+import shutil
 from pathlib import Path
 from typing import Any
 
 import duckdb
 import pandas as pd
+from geopandas import GeoDataFrame
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 
@@ -26,6 +28,9 @@ class DataManager:
     def dump_input_csv(self, data: pd.DataFrame, file_name: str) -> None:
         data.to_csv(self.input_dir / file_name, index=False)
 
+    def dump_csv(self, data: pd.DataFrame, file_name: str) -> None:
+        data.to_csv(self.output_dir / file_name, index=False)
+
     def load_pickle(self, file_name: str) -> Any:
         with open(self.interim_dir / file_name, "rb") as f:
             return pickle.load(f)
@@ -43,6 +48,9 @@ class DataManager:
     def dump_json(self, data: pd.DataFrame, file_name: str) -> None:
         data.to_json(self.output_dir / file_name, orient="records", index=False, date_format="iso", indent=2)
 
+    def dump_geojson(self, data: GeoDataFrame, file_name: str) -> None:
+        self.dump_text(data.to_json(drop_id=True), file_name)
+
     def dump_text(self, data: str, file_name: str) -> None:
         (self.output_dir / file_name).write_text(data)
 
@@ -54,3 +62,7 @@ class DataManager:
             connection.execute(f"create schema {schema}")
             for table, parquet_file in parquet_files.items():
                 connection.read_parquet(str(self.output_dir / parquet_file)).create(f"{schema}.{table}")
+
+    def copy_course_files(self) -> None:
+        """Publish the files that do not depend on the simulation"""
+        shutil.copytree(self.input_dir / "course", self.output_dir, dirs_exist_ok=True)

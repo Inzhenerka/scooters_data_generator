@@ -9,12 +9,17 @@ from faker import Faker
 from shapely import box
 
 from scooters_data_generator.city_utils import CityZone, prepare_city_zone
+from scooters_data_generator.course_files import (
+    prepare_city_stats,
+    prepare_event_types,
+    prepare_scooters,
+)
 from scooters_data_generator.data_manager import DataManager
 from scooters_data_generator.dataset_builder import DatasetBuilder, EventType
 from scooters_data_generator.faker_providers.datetime import DatetimeProvider
 from scooters_data_generator.faker_providers.parking import ParkingProvider
 from scooters_data_generator.faker_providers.person import PersonProvider
-from scooters_data_generator.faker_providers.scooter import ScooterProvider
+from scooters_data_generator.faker_providers.scooter import Scooter, ScooterProvider
 from scooters_data_generator.faker_providers.weather import (
     WeatherCondition,
     WeatherProvider,
@@ -158,6 +163,27 @@ def test_datasets_are_consistent(tmp_path):
     assert events["timestamp"].is_monotonic_increasing
 
 
+def test_course_files_match_trips(tmp_path):
+    trips = generate(tmp_path)["trips"]
+    scooters = [
+        Scooter(id=i, hardware_id=hardware_id, popularity=1, distance_m=0) for i, hardware_id in enumerate("ABB")
+    ]
+    models = pd.DataFrame({"hardware_id": ["A", "B", "C"], "popularity": 1})
+    assert prepare_scooters(models, scooters).to_dict("list") == {"hardware_id": ["A", "B", "C"], "scooters": [1, 2, 0]}
+    other_cities = DataManager().load_csv("other_cities.csv")
+    stats = prepare_city_stats(trips, city="Paris", other_cities=other_cities)
+    paris_stats = stats[stats["city"] == "Paris"]
+    assert stats.columns.tolist() == other_cities.columns.tolist()
+    assert paris_stats["month"].tolist() == ["2023-06"]
+    assert paris_stats["rides"].tolist() == [len(trips)]
+    assert prepare_event_types()["type"].tolist() == [
+        "start_search",
+        "book_scooter",
+        "release_scooter",
+        "cancel_search",
+    ]
+
+
 def test_fleet_has_given_size_and_fits_parking():
     planner = Planner(fake=make_fake(make_city_zone()), config=SETTINGS.rides)
     parking = planner.plan_parking(capacity=4, scooters_count=10)
@@ -176,6 +202,12 @@ def test_fleet_does_not_affect_persons_and_weather():
     assert plans[0].persons == plans[1].persons
     assert plans[0].weather == plans[1].weather
     assert plans[0].rides == plans[1].rides
+
+
+def test_costs_cover_season():
+    costs = DataManager().load_csv("course/costs.csv")
+    months = pd.date_range(SETTINGS.season_start, SETTINGS.season_end, freq="MS")
+    assert costs["month"].tolist() == months.strftime("%Y-%m-%d").tolist()
 
 
 def test_datasets_keep_defects_for_course(tmp_path):

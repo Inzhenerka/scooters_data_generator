@@ -50,12 +50,14 @@ prepare-zone = { cmd = "python scripts/prepare_city_zone.py", help = "Prepare th
 plan = { cmd = "python scripts/plan_simulation.py", help = "Plan persons, weather and rides" }
 simulate = { cmd = "python scripts/run_simulation.py", help = "Simulate the planned rides" }
 prepare-datasets = { cmd = "python scripts/prepare_datasets.py", help = "Create the final files" }
+prepare-course = { cmd = "python scripts/prepare_course_files.py", help = "Create small files for separate lessons" }
 report = { cmd = "python scripts/plot_report.py", help = "Draw the dataset report for README" }
 plot-zone = { cmd = "python scripts/plot_city_zone.py", help = "Draw the zone with parking and the street graph" }
+check = { cmd = "pytest tests/test_data_requirements.py", help = "Check the dataset against docs/data_requirements.md" }
 test = { cmd = "pytest", help = "Run all tests" }
 
 [tool.poe.tasks.generate]
-sequence = ["prepare-zone", "plan", "simulate", "prepare-datasets", "report"]
+sequence = ["prepare-zone", "plan", "simulate", "prepare-datasets", "prepare-course", "check", "report"]
 help = "Generate the dataset from the downloaded map, all steps in a row"
 
 # Settings of the dataset, all chances are in percent
