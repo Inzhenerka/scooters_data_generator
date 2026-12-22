@@ -2,6 +2,97 @@
 
 <!-- version list -->
 
+## v2.0.0 (2026-12-22)
+
+### Bug Fixes
+
+- Make birth dates independent of the computer time zone
+  ([`7d2cc9b`](https://github.com/Inzhenerka/scooters_data_generator/commit/7d2cc9b4f12913554b9ef538d90f62757afc969e))
+
+- Make birth dates independent of the run date
+  ([`5933715`](https://github.com/Inzhenerka/scooters_data_generator/commit/59337152083bb6eeabda6ed63cfceff3326f82f4))
+
+### Build System
+
+- Migrate project to uv build
+  ([`cc79bf7`](https://github.com/Inzhenerka/scooters_data_generator/commit/cc79bf7c8b207c62b5b3d3e9ab3781614b8dafd6))
+
+- Upgrade to python 3.13 and update dependencies
+  ([`3393021`](https://github.com/Inzhenerka/scooters_data_generator/commit/33930217858d3618564f6e285330348a22a12ccc))
+
+### Chores
+
+- Prepare weather
+  ([`b48c204`](https://github.com/Inzhenerka/scooters_data_generator/commit/b48c204d01873bca442b1eadcb0516dbc072efa2))
+
+- Update docs
+  ([`c5918ab`](https://github.com/Inzhenerka/scooters_data_generator/commit/c5918ab5c775346bcca95e516b8d01c1d9aa6a91))
+
+### Continuous Integration
+
+- Check the code and update the reports and changelog on release
+  ([`e302937`](https://github.com/Inzhenerka/scooters_data_generator/commit/e302937a2ae980fb82fc68ac79bf11dd9f520c33))
+
+- Generate the dataset and attach it to the release
+  ([`c3f7c82`](https://github.com/Inzhenerka/scooters_data_generator/commit/c3f7c82ea123ac57e6e156c6acbae5e17176adb0))
+
+- Update release actions, add ruff and ty
+  ([`9068eb1`](https://github.com/Inzhenerka/scooters_data_generator/commit/9068eb1578590d5e5eed5903c15022d2b7d78183))
+
+### Documentation
+
+- Add data links
+  ([`df3b31f`](https://github.com/Inzhenerka/scooters_data_generator/commit/df3b31f9bdfd8fcc1f3a62735c1cb8b816e1b05d))
+
+- Add uploader links
+  ([`578d50c`](https://github.com/Inzhenerka/scooters_data_generator/commit/578d50c99f780bcecc49f55b10402cfb12970dca))
+
+### Features
+
+- Add business and user reports
+  ([`7466d23`](https://github.com/Inzhenerka/scooters_data_generator/commit/7466d23cdac6d8b47bea40b6358a485ca8450af5))
+
+- Add course files and data requirements
+  ([`087e02f`](https://github.com/Inzhenerka/scooters_data_generator/commit/087e02f8ff036aa1c2f266a9b6a03ca2faee45ea))
+
+- Add dataset report with trip map to README
+  ([`a181cbd`](https://github.com/Inzhenerka/scooters_data_generator/commit/a181cbd2c0916114bca1321be5e418730edb809a))
+
+- Add DuckDB database and poe tasks, fix missing last day
+  ([`e58ee8a`](https://github.com/Inzhenerka/scooters_data_generator/commit/e58ee8a626dead58357a36ce6d2f811c144023ed))
+
+- Add festive nights
+  ([`c1bba3a`](https://github.com/Inzhenerka/scooters_data_generator/commit/c1bba3abe3a45e4b988a70175410d12ca45a0ba9))
+
+- Generate Paris dataset instead of Moscow
+  ([`d9c8706`](https://github.com/Inzhenerka/scooters_data_generator/commit/d9c8706067b5e0322ab50ccf9cccad87d6c0fa07))
+
+- Make user behavior more realistic and move settings to pyproject.toml
+  ([`596e09e`](https://github.com/Inzhenerka/scooters_data_generator/commit/596e09e46464cd78897c4e0215c597206559330e))
+
+- Make weekend and night trips more realistic
+  ([`19b02d4`](https://github.com/Inzhenerka/scooters_data_generator/commit/19b02d4413de56f78d1de1c0d969067963d15d10))
+
+### Performance Improvements
+
+- Precompute parking distances and cache routes
+  ([`045376b`](https://github.com/Inzhenerka/scooters_data_generator/commit/045376bdaf33e75c5ab425ef03b706136c80a492))
+
+### Refactoring
+
+- Clean up dataset builder and document script order
+  ([`a674d6c`](https://github.com/Inzhenerka/scooters_data_generator/commit/a674d6c129bca581629df311b4a65a9868c1b604))
+
+- Generate only course data and drop transport.mos.ru
+  ([`331cdf4`](https://github.com/Inzhenerka/scooters_data_generator/commit/331cdf480e314b9039ad43e77d4660d81b5fcf9c))
+
+- Remove database upload
+  ([`c57628b`](https://github.com/Inzhenerka/scooters_data_generator/commit/c57628b2049b9f784b89971fbf1956acd4ad0a3d))
+
+- Store the map in the repository and remove the course folder
+  ([`d4e04b4`](https://github.com/Inzhenerka/scooters_data_generator/commit/d4e04b482f6dffe15ed07eff2d03e2a247069e6e))
+
+
 ## v1.1.0 (2024-04-18)
 
 ### Feature
