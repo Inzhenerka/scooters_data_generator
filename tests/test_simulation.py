@@ -1,16 +1,16 @@
 import datetime
 import random
 from pathlib import Path
+import duckdb
 import networkx as nx
 import osmnx as ox
 import pandas as pd
-import pytest
 from faker import Faker
 from shapely import box
-from scooters_data_generator import dataset_builder
 from scooters_data_generator.city_config import CITY
 from scooters_data_generator.city_utils import CityZone, prepare_city_zone
 from scooters_data_generator.data_manager import DataManager
+from scooters_data_generator.dataset_builder import DatasetBuilder
 from scooters_data_generator.faker_providers.datetime import DatetimeProvider
 from scooters_data_generator.faker_providers.parking import ParkingProvider
 from scooters_data_generator.faker_providers.person import PersonProvider
@@ -22,6 +22,7 @@ from scooters_data_generator.vis.plot_trips import count_segment_trips, get_stre
 
 PARKING = [(48.850, 2.340), (48.855, 2.345), (48.860, 2.350)]
 OUTSIDE_PARKING = (48.900, 2.340)
+SEASON_END = datetime.date(2023, 6, 4)
 TABLES = ['trips', 'payments', 'users', 'events']
 
 
@@ -39,7 +40,7 @@ def make_city_zone() -> CityZone:
     )
 
 
-def generate(data_dir: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, pd.DataFrame]:
+def generate(data_dir: Path) -> dict[str, pd.DataFrame]:
     city_zone = make_city_zone()
     fake = Faker()
     Faker.seed(0)
@@ -57,16 +58,15 @@ def generate(data_dir: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, pd.Da
     fake.add_provider(DatetimeProvider)
     plan = Planner(fake=fake).plan_simulation(
         start_date=datetime.date(2023, 6, 1),
-        end_date=datetime.date(2023, 6, 4),
+        end_date=SEASON_END,
         persons_count=50
     )
-    dm = DataManager(str(data_dir))
+    dm = DataManager(data_dir)
     dm.dump_pickle(plan, 'plan.pickle')
     dm.dump_pickle(RideSimulator().simulate_rides(plan=plan, city_zone=city_zone), 'state.pickle')
-    monkeypatch.setattr(dataset_builder, 'DataManager', lambda: dm)
-    builder = dataset_builder.DatasetBuilder(fake=fake, timezone=CITY.timezone)
+    builder = DatasetBuilder(dm, fake=fake, timezone=CITY.timezone)
     builder.prepare_data('state.pickle', plan_file='plan.pickle', tariff=CITY.tariff)
-    return {name: pd.read_parquet(data_dir / f'{name}.parquet') for name in TABLES}
+    return {name: dm.load_parquet(f'{name}.parquet') for name in TABLES}
 
 
 def test_city_zone_skips_parking_outside_polygon():
@@ -75,8 +75,8 @@ def test_city_zone_skips_parking_outside_polygon():
     assert [p.graph_node for p in city_zone.parking] == [0, 1, 2]
 
 
-def test_datasets_are_consistent(tmp_path, monkeypatch):
-    data = generate(tmp_path, monkeypatch)
+def test_datasets_are_consistent(tmp_path):
+    data = generate(tmp_path)
     trips, payments, users, events = (data[name] for name in TABLES)
     assert len(trips) > 0
     assert trips['id'].is_unique
@@ -88,13 +88,25 @@ def test_datasets_are_consistent(tmp_path, monkeypatch):
     assert (payments.loc[payments['promo'], 'price'] == 0).all()
     assert users['phone'].is_unique
     assert users.set_index('id').loc[2, 'first_name'] == 'Danila'
+    assert trips['started_at'].dt.date.max() == SEASON_END
     assert events['timestamp'].is_monotonic_increasing
     assert events.duplicated().any()  # the course teaches to remove them
 
 
-def test_generation_is_reproducible(tmp_path, monkeypatch):
-    first = generate(tmp_path / 'first', monkeypatch)
-    second = generate(tmp_path / 'second', monkeypatch)
+def test_database_matches_parquet_files(tmp_path):
+    data = generate(tmp_path)
+    with duckdb.connect(tmp_path / 'output' / 'scooters.duckdb', read_only=True) as connection:
+        for name in ['trips', 'users', 'events']:
+            table = connection.table(f'scooters_raw.{name}')
+            parquet = connection.read_parquet(str(tmp_path / 'output' / f'{name}.parquet'))
+            assert table.types == parquet.types
+            assert table.fetchall() == parquet.fetchall()
+            assert table.shape == data[name].shape
+
+
+def test_generation_is_reproducible(tmp_path):
+    first = generate(tmp_path / 'first')
+    second = generate(tmp_path / 'second')
     for name in TABLES:
         pd.testing.assert_frame_equal(first[name], second[name])
 

@@ -1,4 +1,5 @@
 import datetime
+import logging
 from faker import Faker
 from pydantic import BaseModel
 from scooters_data_generator.faker_providers.parking import Parking
@@ -37,9 +38,11 @@ class SimulationPlan(BaseModel):
 
 class Planner:
     _fake: Faker
+    _logger: logging.Logger
 
     def __init__(self, fake: Faker):
         self._fake = fake
+        self._logger = logging.getLogger(type(self).__name__)
 
     def plan_simulation(
             self,
@@ -48,13 +51,13 @@ class Planner:
             persons_count: int,
             max_parking_capacity: int = 20
     ) -> SimulationPlan:
-        print('Planning parking')
+        self._logger.info('Planning parking')
         parking: list[Parking] = self.plan_parking(max_capacity=max_parking_capacity)
-        print('Planning persons')
+        self._logger.info('Planning persons')
         persons: list[Person] = self.plan_persons(parking=parking, base_year=start_date.year, count=persons_count)
-        print('Planning weather')
+        self._logger.info('Planning weather')
         weather: list[DailyWeather] = self.plan_weather(start_date=start_date, end_date=end_date)
-        print('Planning rides')
+        self._logger.info('Planning rides')
         rides: list[Ride] = self.plan_rides(persons=persons, historical_weather=weather, parking=parking)
         return SimulationPlan(
             start_date=start_date,
@@ -68,10 +71,8 @@ class Planner:
     def plan_persons(self, parking: list[Parking], base_year: int, count: int) -> list[Person]:
         return [self._fake.person(parking=parking, base_year=base_year) for _ in range(count)]
 
-    def plan_parking(self, count: int | None = None, max_capacity: int = 20) -> list[Parking]:
-        if count is None:
-            count = self._fake.total_parking_num()
-        return [self._fake.parking(max_capacity) for _ in range(count)]
+    def plan_parking(self, max_capacity: int) -> list[Parking]:
+        return [self._fake.parking(max_capacity) for _ in range(self._fake.total_parking_num())]
 
     def plan_weather(self, start_date: datetime.date, end_date: datetime.date) -> list[DailyWeather]:
         weather: list[DailyWeather] = []

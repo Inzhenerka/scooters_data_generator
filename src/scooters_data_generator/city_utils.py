@@ -3,7 +3,7 @@ from pydantic import BaseModel, ConfigDict
 import networkx as nx
 from networkx import MultiDiGraph
 import osmnx as ox
-from shapely.geometry import Polygon, Point
+from shapely.geometry import Polygon
 from scipy.sparse import csr_array
 from scipy.sparse.csgraph import dijkstra
 import geopandas as gpd
@@ -55,38 +55,32 @@ def prepare_city_zone(
     zone_graph.remove_nodes_from(set(zone_graph) - largest_component)
 
     logger.info('Finding parking in the zone')
-    parking = [(lat, lon) for lat, lon in parking if zone_polygon.contains(Point(lon, lat))]
+    latitudes, longitudes = zip(*parking)
+    points = gpd.GeoSeries.from_xy(longitudes, latitudes, crs='epsg:4326')
+    points = points[points.within(zone_polygon)]
 
     logger.info('Finding closest graph node for every parking')
-    zone_parking: list[ZoneParking] = []
-    parking_id: int = 1
-    for p in parking:
-        logger.info(f'Finding node for parking [{parking_id}/{len(parking)}] at {p}')
-        shapely_coordinates = gpd.GeoSeries(Point(p[1], p[0]), crs='epsg:4326')
-        proj_point: gpd.GeoSeries = shapely_coordinates.to_crs(zone_graph.graph['crs'])
-        node: int = ox.nearest_nodes(zone_graph, proj_point.x[0], proj_point.y[0])
-        zone_parking.append(ZoneParking(
-            id=parking_id,
-            coordinates=p,
-            graph_node=node,
-            closest_parking_id=[]
-        ))
-        parking_id += 1
+    projected_points = points.to_crs(zone_graph.graph['crs'])
+    nodes: list[int] = ox.nearest_nodes(zone_graph, projected_points.x, projected_points.y).tolist()
+    zone_parking: list[ZoneParking] = [
+        ZoneParking(id=parking_id, coordinates=(point.y, point.x), graph_node=node, closest_parking_id=[])
+        for parking_id, (point, node) in enumerate(zip(points, nodes), start=1)
+    ]
 
     logger.info('Finding closest parking for every parking')
-    for parking1 in zone_parking:
-        node = parking1.graph_node
-        closest_parking_id: list[int] = [p.id for p in zone_parking if p.graph_node == node and p.id != parking1.id]
-        if len(closest_parking_id) < 3:
-            successors: list[int] = list(set(zone_graph.successors(node)) | set(zone_graph.predecessors(node)))
-            while len(closest_parking_id) < 3 and len(successors) > 0:
-                node_id: int = successors.pop(0)
-                closest_parking_id.extend([p.id for p in zone_parking if p.graph_node == node_id])
-        parking1.closest_parking_id = list(set(closest_parking_id))
+    node_parking: dict[int, list[int]] = {}
+    for p in zone_parking:
+        node_parking.setdefault(p.graph_node, []).append(p.id)
+    for p in zone_parking:
+        closest_parking_id: list[int] = [parking_id for parking_id in node_parking[p.graph_node] if parking_id != p.id]
+        for node in set(zone_graph.successors(p.graph_node)) | set(zone_graph.predecessors(p.graph_node)):
+            if len(closest_parking_id) >= 3:
+                break
+            closest_parking_id.extend(node_parking.get(node, []))
+        p.closest_parking_id = list(set(closest_parking_id))
 
-    city_zone = CityZone(
+    return CityZone(
         polygon=zone_polygon,
         graph=zone_graph,
         parking=zone_parking
     )
-    return city_zone

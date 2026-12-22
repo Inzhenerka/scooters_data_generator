@@ -20,6 +20,7 @@ dependencies = [
     "pyarrow==27.0.0",
     "scipy==1.18.1",
     "numpy==2.5.5",
+    "duckdb==2.0.1",
 ]
 requires-python = ">=3.13,<3.14"
 
@@ -34,8 +35,24 @@ version_toml = [
 
 [dependency-groups]
 dev = [
+    "poethepoet==0.49.0",
     "pytest==9.2.0",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.poe.tasks]
+dump-geo = { cmd = "python scripts/dump_geo.py", help = "Download the street graph and the city borders from OpenStreetMap" }
+dump-parking = { cmd = "python scripts/dump_parking.py", help = "Recreate parking.csv from OpenStreetMap (changes the dataset)" }
+prepare-zone = { cmd = "python scripts/prepare_city_zone.py", help = "Prepare the riding zone" }
+plan = { cmd = "python scripts/plan_simulation.py", help = "Plan persons, weather and rides" }
+simulate = { cmd = "python scripts/run_simulation.py", help = "Simulate the planned rides" }
+prepare-datasets = { cmd = "python scripts/prepare_datasets.py", help = "Create the final files" }
+plot-trips = { cmd = "python scripts/plot_trips.py", help = "Draw the trip map for README" }
+plot-zone = { cmd = "python scripts/plot_city_zone.py", help = "Draw the zone with parking and the street graph" }
+test = { cmd = "pytest", help = "Run tests" }
+
+[tool.poe.tasks.generate]
+sequence = ["prepare-zone", "plan", "simulate", "prepare-datasets"]
+help = "Generate the dataset from the downloaded map, all steps in a row"

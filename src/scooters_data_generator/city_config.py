@@ -1,3 +1,4 @@
+import datetime
 from typing import Literal
 from pydantic import BaseModel
 
@@ -12,6 +13,8 @@ class Tariff(BaseModel):
 class CityConfig(BaseModel):
     regions: list[str | dict[str, str]]  # OpenStreetMap place queries
     timezone: str
+    season_start: datetime.date
+    season_end: datetime.date  # inclusive
     phone_mask: str
     persons_count: int
     name_origins: dict[str, int]  # shares of name groups from names.csv
@@ -24,6 +27,8 @@ class CityConfig(BaseModel):
 CITY = CityConfig(
     regions=[f'Paris {n}{"er" if n == 1 else "e"} Arrondissement, Paris, France' for n in range(1, 12)],
     timezone='Europe/Paris',
+    season_start=datetime.date(2023, 6, 1),
+    season_end=datetime.date(2023, 8, 31),
     phone_mask='+3363998####',  # numbers reserved for fiction in France
     persons_count=1000,
     name_origins={

@@ -1,47 +1,52 @@
-import os
+from pathlib import Path
 from typing import Any
 import pickle
+import duckdb
 import pandas as pd
+
+DATA_DIR = Path(__file__).resolve().parents[2] / 'data'
 
 
 class DataManager:
-    _data_dir: str
+    input_dir: Path  # source files, stored in the repository
+    interim_dir: Path  # results of the generation steps
+    output_dir: Path  # final files for publishing
 
-    def __init__(self, data_dir: str | None = None):
-        if data_dir:
-            self._data_dir = data_dir
-        else:
-            root_dir: str = os.path.join(os.path.dirname(os.path.realpath(__file__)), '..', '..')
-            self._data_dir = os.path.abspath(os.path.join(root_dir, 'data'))
-
-    def get_file_path(self, file_name: str) -> str:
-        return os.path.abspath(os.path.join(self._data_dir, file_name))
-
-    def dump_pickle(self, data: Any, file_name: str) -> str:
-        file_path: str = os.path.abspath(os.path.join(self._data_dir, file_name))
-        if not os.path.exists(self._data_dir):
-            os.makedirs(self._data_dir)
-        with open(file_path, 'wb') as f:
-            pickle.dump(data, f)
-        return file_path
-
-    def load_pickle(self, file_name: str) -> Any:
-        file_path: str = os.path.abspath(os.path.join(self._data_dir, file_name))
-        with open(file_path, 'rb') as f:
-            return pickle.load(f)
+    def __init__(self, data_dir: Path = DATA_DIR):
+        self.input_dir = data_dir / 'input'
+        self.interim_dir = data_dir / 'interim'
+        self.output_dir = data_dir / 'output'
+        for directory in (self.input_dir, self.interim_dir, self.output_dir):
+            directory.mkdir(parents=True, exist_ok=True)
 
     def load_csv(self, file_name: str) -> pd.DataFrame:
-        file_path: str = os.path.abspath(os.path.join(self._data_dir, file_name))
-        df: pd.DataFrame = pd.read_csv(file_path)
-        return df
+        return pd.read_csv(self.input_dir / file_name)
 
-    def dump_text(self, data: str, file_name: str) -> str:
-        file_path: str = os.path.abspath(os.path.join(self._data_dir, file_name))
-        with open(file_path, 'w') as f:
-            f.write(data)
-        return file_path
+    def dump_csv(self, data: pd.DataFrame, file_name: str) -> None:
+        data.to_csv(self.input_dir / file_name, index=False)
 
-    def dump_parquet(self, data: pd.DataFrame, file_name: str) -> str:
-        file_path: str = os.path.abspath(os.path.join(self._data_dir, file_name))
-        data.to_parquet(file_path)
-        return file_path
+    def load_pickle(self, file_name: str) -> Any:
+        with open(self.interim_dir / file_name, 'rb') as f:
+            return pickle.load(f)
+
+    def dump_pickle(self, data: Any, file_name: str) -> None:
+        with open(self.interim_dir / file_name, 'wb') as f:
+            pickle.dump(data, f)
+
+    def load_parquet(self, file_name: str) -> pd.DataFrame:
+        return pd.read_parquet(self.output_dir / file_name)
+
+    def dump_parquet(self, data: pd.DataFrame, file_name: str) -> None:
+        data.to_parquet(self.output_dir / file_name)
+
+    def dump_text(self, data: str, file_name: str) -> None:
+        (self.output_dir / file_name).write_text(data)
+
+    def dump_duckdb(self, parquet_files: dict[str, str], schema: str, file_name: str) -> None:
+        """Create a database with a table for every given parquet file"""
+        file_path = self.output_dir / file_name
+        file_path.unlink(missing_ok=True)
+        with duckdb.connect(file_path) as connection:
+            connection.execute(f'create schema {schema}')
+            for table, parquet_file in parquet_files.items():
+                connection.read_parquet(str(self.output_dir / parquet_file)).create(f'{schema}.{table}')

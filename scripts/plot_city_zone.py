@@ -5,8 +5,5 @@ from scooters_data_generator.vis.plot_city import plot_city_zone, plot_city_grap
 
 dm = DataManager()
 city_zone: CityZone = dm.load_pickle('city_zone.pickle')
-file_path: str = dm.get_file_path('city_zone.html')
-plot_city_zone(city_zone, file_path)
-
-file_path = dm.get_file_path('city_graph.png')
-plot_city_graph(city_zone.graph, file_path)
+plot_city_zone(city_zone, dm.interim_dir / 'city_zone.html')
+plot_city_graph(city_zone.graph, dm.interim_dir / 'city_graph.png')

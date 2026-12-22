@@ -8,7 +8,7 @@ IMAGE_FILE = Path(__file__).parents[1] / 'images' / 'trip_map.png'
 
 dm = DataManager()
 city_zone: CityZone = dm.load_pickle('city_zone.pickle')
-trips: pd.DataFrame = pd.read_parquet(dm.get_file_path('trips.parquet'))
+trips: pd.DataFrame = dm.load_parquet('trips.parquet')
 
 parking_nodes: dict[tuple[float, float], int] = {p.coordinates: p.graph_node for p in city_zone.parking}
 plot_trips(

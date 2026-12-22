@@ -63,8 +63,7 @@ class RideSimulator:
     def simulate_rides(
             self,
             plan: SimulationPlan,
-            city_zone: CityZone,
-            rides_limit: int | None = None
+            city_zone: CityZone
     ) -> SimulationState:
         start_dt: datetime.datetime = datetime.datetime.combine(plan.start_date, datetime.datetime.min.time())
         all_scooters: list[Scooter] = []
@@ -79,43 +78,27 @@ class RideSimulator:
         self._logger.info(f'Loaded {len(plan.parking)} parking, {len(plan.persons)} persons')
         self._distances = get_node_distances(city_zone.graph, {p.graph_node for p in plan.parking})
         self._env = Environment()
-        # Start generating users with an initial number of users
-        self._env.process(self._simulate_rides_process(plan, rides_limit))
-        simulation_time: int = int((plan.end_date - plan.start_date).total_seconds())
-        self._env.run(until=simulation_time)
+        self._env.process(self._simulate_rides_process(plan.rides))
+        season_length: datetime.timedelta = plan.end_date - plan.start_date + datetime.timedelta(days=1)
+        self._env.run(until=season_length.total_seconds())
         return self._state
 
-    def _simulate_rides_process(self, plan: SimulationPlan, rides_limit: int | None):
-        while True:
-            if len(plan.rides) == 0:
-                break
-            now: datetime.datetime = self._get_current_datetime()
-            rides_to_start: list[Ride] = []
-            r1: Ride = plan.rides[0]
-            while now >= r1.datetime:
-                rides_to_start.append(plan.rides.pop(0))
-                if len(plan.rides) == 0:
-                    break
-                r1 = plan.rides[0]
-            if rides_to_start:
-                for ride in rides_to_start:
-                    self._env.process(self._start_ride(now, ride))
-            if rides_limit is not None and len(self._state.ride_details) >= rides_limit:
-                break
-            yield self._env.timeout(1)
+    def _simulate_rides_process(self, rides: list[Ride]) -> Generator[Event, Any]:
+        for ride in rides:
+            yield self._env.timeout((ride.datetime - self._get_current_datetime()).total_seconds())
+            self._env.process(self._start_ride(ride))
 
     def _get_current_datetime(self) -> datetime.datetime:
         return self._state.start_datetime + datetime.timedelta(seconds=self._env.now)
 
     def _start_ride(
             self,
-            now: datetime.datetime,
             ride: Ride
-    ):
-        self._logger.info(
+    ) -> Generator[Event, Any]:
+        self._logger.debug(
             f'[{len(self._state.ride_details)}] User {ride.person_id} is trying to start a ride {ride.id} at {ride.start_parking_id}'
         )
-        desired_start_time: datetime.datetime = now
+        desired_start_time: datetime.datetime = self._get_current_datetime()
         person: Person = self._state.persons[ride.person_id]
         start_parking: Parking = self._state.parking[ride.start_parking_id]
         start_parking_search_result: ParkingSearchResult = yield self._env.process(
@@ -131,9 +114,9 @@ class RideSimulator:
                 find_available_time_s=start_parking_search_result.duration_s,
                 find_available_attempts=start_parking_search_result.attempts
             ))
-            self._logger.error(f'  [X] Person {person.id} did not find scooter and cancels ride {ride.id}')
+            self._logger.debug(f'  [X] Person {person.id} did not find scooter and cancels ride {ride.id}')
         else:
-            self._logger.info(f'  -> Person {person.id} found a scooter at parking {found_start_parking.id}')
+            self._logger.debug(f'  -> Person {person.id} found a scooter at parking {found_start_parking.id}')
             scooter: Scooter = found_start_parking.scooters.pop(0)
             start_time: datetime.datetime = self._get_current_datetime()
             end_parking: Parking = self._state.parking[ride.end_parking_id]
@@ -141,11 +124,11 @@ class RideSimulator:
             distance_m: float = self._distances[found_start_parking.graph_node, end_parking.graph_node]
             duration_s: int = int(distance_m / (person.speed_average * 1000 / 3600))
             end_time: datetime.datetime = start_time + datetime.timedelta(seconds=duration_s)
-            self._logger.info(f'Trip: {start_time} - {end_time}. {duration_s / 60} min, {distance_m / 1000} km')
+            self._logger.debug(f'Trip: {start_time} - {end_time}. {duration_s / 60} min, {distance_m / 1000} km')
             ride_details_id: int = len(self._state.ride_details) + 1
             use_promo_code: bool = person.promo_codes > 0
             if use_promo_code:
-                self._logger.info(f'  -> Person {person.id} used promo code')
+                self._logger.debug(f'  -> Person {person.id} used promo code')
                 person.promo_codes -= 1
             ride_details = RideDetails(
                 id=ride_details_id,
@@ -191,7 +174,7 @@ class RideSimulator:
             if duration_s > person.find_available_time_limit_s:
                 break
         if parking and parking.id != start_parking.id:
-            self._logger.warning(f'  -> Person {person.id} is moving to parking {parking.id} to get a scooter')
+            self._logger.debug(f'  -> Person {person.id} is moving to parking {parking.id} to get a scooter')
         return ParkingSearchResult(
             parking=parking,
             attempts=attempts,
@@ -205,5 +188,5 @@ class RideSimulator:
             closest_parking.sort(key=lambda p: len(p.scooters))
             if len(closest_parking) > 0:
                 parking = closest_parking[0]
-                self._logger.warning(f'  -> Person {person.id} will ride to parking {parking.id}')
+                self._logger.debug(f'  -> Person {person.id} will ride to parking {parking.id}')
         return parking

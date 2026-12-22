@@ -56,8 +56,8 @@ class DatasetBuilder:
     _timezone: ZoneInfo
     _logger: logging.Logger
 
-    def __init__(self, fake: Faker, timezone: str):
-        self._data_manager = DataManager()
+    def __init__(self, data_manager: DataManager, fake: Faker, timezone: str):
+        self._data_manager = data_manager
         self._fake = fake
         self._timezone = ZoneInfo(timezone)
         self._logger = logging.getLogger(type(self).__name__)
@@ -77,6 +77,12 @@ class DatasetBuilder:
         self._logger.info('Preparing events')
         events: list[Event] = self._prepare_events(state)
         self._dump_models_to_parquet(events, 'events.parquet')
+        self._logger.info('Preparing database')
+        self._data_manager.dump_duckdb(
+            {'trips': 'trips.parquet', 'users': 'users.parquet', 'events': 'events.parquet'},
+            schema='scooters_raw',
+            file_name='scooters.duckdb'
+        )
         self._logger.info('Preparing weather')
         self._dump_weather(plan.weather)
         self._data_manager.dump_text(version('scooters_data_generator') + '\n', 'version.txt')

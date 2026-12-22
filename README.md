@@ -1,70 +1,94 @@
-# Генератор данных поездок на электросамокатах
+# Scooter trip data generator
 
-Для курса-симулятора ["dbt для инженеров данных и аналитиков"](https://inzhenerka.tech/dbt)
+For the simulator course ["dbt for data engineers and analysts"](https://inzhenerka.tech/dbt)
 
-![Карта поездок по центру Парижа: чем ярче улица, тем больше по ней поездок](images/trip_map.png)
+![Map of trips in central Paris: the brighter the street, the more trips go along it](images/trip_map.png)
 
-## Установка зависимостей
+## Installing dependencies
 
-Проект использует [uv](https://docs.astral.sh/uv/):
+The project uses [uv](https://docs.astral.sh/uv/):
 
 ```bash
 uv sync
 ```
 
-## Запуск скриптов
+## Running the scripts
 
-Настройки города (границы, часовой пояс, тариф, число пользователей, состав имён) лежат
-в `src/scooters_data_generator/city_config.py`. Сейчас это центр Парижа, округа 1-11.
+The city settings (borders, time zone, season dates, tariff, number of users, mix of names) are
+in `src/scooters_data_generator/city_config.py`. The current city is central Paris, arrondissements 1-11.
 
-Скрипты запускаются по порядку, каждый использует результаты предыдущих из папки `data`:
-
-1. `dump_geo.py` - граф дорог и границы района из OpenStreetMap
-2. `prepare_city_zone.py` - подготовка зоны катания
-3. `plan_simulation.py` - план поездок
-4. `run_simulation.py` - симуляция поездок
-5. `prepare_datasets.py` - итоговые файлы для S3: `trips.parquet`, `users.parquet`, `events.parquet`,
-   `payments.parquet`, `weather.json` и `version.txt`
+The dataset is created in two steps:
 
 ```bash
-uv run scripts/dump_geo.py
+uv run poe dump-geo
 ```
-
-Карту поездок `images/trip_map.png` для этого файла рисует `plot_trips.py`. Её стоит обновить, если данные изменились.
-
-В репозитории хранятся исходные `models.csv` (модели самокатов), `names.csv` (имена пользователей) и `parking.csv` (координаты парковок).
-Повторы координат в `parking.csv` не ошибка: это несколько парковок в одной точке.
-Файл собран из OpenStreetMap скриптом `dump_parking.py`, повторять его не нужно.
-
-## Тесты
 
 ```bash
-uv run pytest
+uv run poe generate
 ```
 
-## Сборка пакета
+The first command downloads the map. It is needed only once. Repeat it only to update the map:
+OpenStreetMap changes over time, so the data will change too. The second command runs four steps in order.
+They can also be run separately. Each step uses the results of the previous ones from the `data/interim` folder:
+
+| Command | What it does |
+|---|---|
+| `prepare-zone` | prepares the riding zone |
+| `plan` | plans the trips |
+| `simulate` | simulates the trips |
+| `prepare-datasets` | creates the final files |
+
+Additional commands:
+
+| Command | What it does |
+|---|---|
+| `plot-trips` | draws the trip map `images/trip_map.png` for this file, worth updating when the data changes |
+| `plot-zone` | draws the zone with parking and the street graph in the `data/interim` folder |
+| `dump-parking` | recreates `parking.csv` from OpenStreetMap, which changes the dataset |
+| `test` | runs the tests |
+
+`uv run poe` lists all commands with descriptions.
+
+## Files
+
+| Folder | Contents | In the repository |
+|---|---|---|
+| `data/input` | source files | yes |
+| `data/interim` | downloaded map, results of the steps, zone map and street graph | no |
+| `data/output` | final files for S3 | no |
+
+The final files are `trips.parquet`, `users.parquet`, `events.parquet`, `payments.parquet`, `weather.json`,
+`version.txt` and the `scooters.duckdb` database.
+
+The `scooters.duckdb` database contains the `trips`, `users` and `events` tables in the `scooters_raw` schema.
+It requires DuckDB 2 or newer.
+
+The source files are `models.csv` (scooter models), `names.csv` (user names) and `parking.csv` (parking coordinates).
+Repeated coordinates in `parking.csv` are not an error: they are several parking lots at one point.
+`parking.csv` was created from OpenStreetMap with the `dump-parking` command, there is no need to run it again.
+
+## Building the package
 
 ```bash
 uv build
 ```
 
-## Создание новой версии
+## Releasing a new version
 
-Релиз GitHub создается автоматически при пуше в ветку main.
+A GitHub release is created automatically on push to the `main` branch.
 
-⚠️ Не забыть загрузить файлы с данными в S3 ⚠️
+⚠️ Do not forget to upload the data files to S3 ⚠️
 
-## Опубликованные датасеты
+## Published datasets
 
-- [version.txt](https://inzhenerka-public.s3.eu-west-1.amazonaws.com/scooters_data_generator/version.txt) - файл с актуальной версией данных
-- [events.parquet](https://inzhenerka-public.s3.eu-west-1.amazonaws.com/scooters_data_generator/events.parquet) - события из мобильного приложения кикшеринга
-- [payments.parquet](https://inzhenerka-public.s3.eu-west-1.amazonaws.com/scooters_data_generator/payments.parquet) - оплаты поездок пользователями
-- [trips.parquet](https://inzhenerka-public.s3.eu-west-1.amazonaws.com/scooters_data_generator/trips.parquet) - поездки пользователей на самокатах
-- [users.parquet](https://inzhenerka-public.s3.eu-west-1.amazonaws.com/scooters_data_generator/users.parquet) - пользователи кикшеринга
-- [scooters_raw.sql](https://inzhenerka-public.s3.eu-west-1.amazonaws.com/scooters_data_generator/scooters_raw.sql) - SQL-дамп с данными из parquet-файлов
-- [weather.json](s3://inzhenerka-public/scooters_data_generator/weather.json) - погодные данные по дням
+- [version.txt](https://inzhenerka-public.s3.eu-west-1.amazonaws.com/scooters_data_generator/version.txt) - current version of the data
+- [events.parquet](https://inzhenerka-public.s3.eu-west-1.amazonaws.com/scooters_data_generator/events.parquet) - events from the scooter sharing mobile app
+- [payments.parquet](https://inzhenerka-public.s3.eu-west-1.amazonaws.com/scooters_data_generator/payments.parquet) - user payments for trips
+- [trips.parquet](https://inzhenerka-public.s3.eu-west-1.amazonaws.com/scooters_data_generator/trips.parquet) - user trips on scooters
+- [users.parquet](https://inzhenerka-public.s3.eu-west-1.amazonaws.com/scooters_data_generator/users.parquet) - scooter sharing users
+- [weather.json](s3://inzhenerka-public/scooters_data_generator/weather.json) - daily weather data
 
-## Автоматизированная загрузка
+## Automated upload
 
-- [dbt Data Bot](https://t.me/inzhenerka_dbt_bot) - телеграм-бот для загрузки данных в базу через интернет
-- [scooters_data_uploader](https://github.com/Inzhenerka/scooters_data_uploader) - приложение для загрузки данных в локальную базу
+- [dbt Data Bot](https://t.me/inzhenerka_dbt_bot) - Telegram bot that loads the data into a database over the internet
+- [scooters_data_uploader](https://github.com/Inzhenerka/scooters_data_uploader) - application that loads the data into a local database
