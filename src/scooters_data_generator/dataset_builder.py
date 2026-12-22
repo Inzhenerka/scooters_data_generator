@@ -7,16 +7,10 @@ import logging
 import pandas as pd
 from pydantic import BaseModel
 from faker import Faker
+from scooters_data_generator.city_config import Tariff
 from scooters_data_generator.data_manager import DataManager
 from scooters_data_generator.planner import DailyWeather, SimulationPlan
 from scooters_data_generator.ride_simulator import SimulationState
-
-
-class Tariff(BaseModel):
-    day: float
-    night: float
-    day_start_hour: int = 6
-    night_start_hour: int = 22
 
 
 class Trip(BaseModel):
@@ -59,12 +53,14 @@ class Event(BaseModel):
 class DatasetBuilder:
     _data_manager: DataManager
     _fake: Faker
+    _timezone: ZoneInfo
     _logger: logging.Logger
 
-    def __init__(self, fake: Faker):
+    def __init__(self, fake: Faker, timezone: str):
         self._data_manager = DataManager()
         self._fake = fake
-        self._logger = logging.getLogger(__class__.__name__)
+        self._timezone = ZoneInfo(timezone)
+        self._logger = logging.getLogger(type(self).__name__)
 
     def prepare_data(self, state_file: str, plan_file: str, tariff: Tariff):
         self._logger.info('Loading state from %s', state_file)
@@ -102,8 +98,8 @@ class DatasetBuilder:
                 id=r.id,
                 user_id=r.person_id,
                 scooter_hw_id=state.scooters[r.scooter_id].hardware_id,
-                started_at=r.start_datetime.replace(tzinfo=ZoneInfo('Europe/Moscow')),
-                finished_at=r.end_datetime.replace(tzinfo=ZoneInfo('Europe/Moscow')),
+                started_at=r.start_datetime.replace(tzinfo=self._timezone),
+                finished_at=r.end_datetime.replace(tzinfo=self._timezone),
                 start_lat=state.parking[r.start_parking_id].coordinates[0],
                 start_lon=state.parking[r.start_parking_id].coordinates[1],
                 finish_lat=state.parking[r.end_parking_id].coordinates[0],
@@ -147,34 +143,28 @@ class DatasetBuilder:
                 start_datetime = r.start_datetime
             events.append(Event(
                 user_id=r.person_id,
-                timestamp=r.desired_start_datetime.replace(tzinfo=ZoneInfo('Europe/Moscow'))
-                .astimezone(ZoneInfo('UTC')).replace(tzinfo=None),
+                timestamp=self._to_utc(r.desired_start_datetime),
                 type_id=0  # start_search
             ))
             events.append(Event(
                 user_id=r.person_id,
-                timestamp=start_datetime.replace(tzinfo=ZoneInfo('Europe/Moscow'))
-                .astimezone(ZoneInfo('UTC')).replace(tzinfo=None),
+                timestamp=self._to_utc(start_datetime),
                 type_id=1  # book_scooter
             ))
             events.append(Event(
                 user_id=r.person_id,
-                timestamp=r.end_datetime.replace(tzinfo=ZoneInfo('Europe/Moscow'))
-                .astimezone(ZoneInfo('UTC')).replace(tzinfo=None),
+                timestamp=self._to_utc(r.end_datetime),
                 type_id=2  # release_scooter
             ))
         for cr in state.cancelled_rides:
             events.append(Event(
                 user_id=cr.person_id,
-                timestamp=cr.start_datetime.replace(tzinfo=ZoneInfo('Europe/Moscow'))
-                .astimezone(ZoneInfo('UTC')).replace(tzinfo=None),
+                timestamp=self._to_utc(cr.start_datetime),
                 type_id=0  # start_search
             ))
             events.append(Event(
                 user_id=cr.person_id,
-                timestamp=cr.start_datetime.replace(tzinfo=ZoneInfo('Europe/Moscow'))
-                          .astimezone(ZoneInfo('UTC')).replace(tzinfo=None) + datetime.timedelta(
-                    seconds=cr.find_available_time_s),
+                timestamp=self._to_utc(cr.start_datetime) + datetime.timedelta(seconds=cr.find_available_time_s),
                 type_id=3  # cancel_search
             ))
         # Introduce duplicates
@@ -183,6 +173,9 @@ class DatasetBuilder:
         events.extend(events_to_duplicate)
         events = sorted(events, key=lambda e: e.timestamp)
         return events
+
+    def _to_utc(self, local_datetime: datetime.datetime) -> datetime.datetime:
+        return local_datetime.replace(tzinfo=self._timezone).astimezone(datetime.UTC).replace(tzinfo=None)
 
     def _dump_weather(self, weather: list[DailyWeather]):
         df = pd.DataFrame([w.model_dump() for w in weather])

@@ -1,9 +1,10 @@
+from collections import OrderedDict
 from typing import Literal
 import math
 import datetime
+import pandas as pd
 from faker.providers import BaseProvider
 from pydantic import BaseModel
-import phonenumbers
 from scooters_data_generator.faker_providers.parking import Parking
 
 
@@ -29,18 +30,29 @@ class Person(BaseModel):
 
 class PersonProvider(BaseProvider):
 
-    def __init__(self, generator):
+    def __init__(
+            self,
+            generator,
+            names: pd.DataFrame,
+            name_origins: dict[str, int],
+            special_persons: dict[int, tuple[Literal['F', 'M'], str, str]],
+            phone_mask: str
+    ):
         super().__init__(generator)
         self._person_id: int = 1
+        self._names: dict[tuple[str, str], list[str]] = names.groupby(['origin', 'kind'])['name'].apply(list).to_dict()
+        self._name_origins: OrderedDict[str, int] = OrderedDict(name_origins)
+        self._special_persons = special_persons
+        self._phone_mask: str = phone_mask
 
     def person(self, parking: list[Parking], base_year: int) -> Person:
         sex: Literal['F', 'M'] = self.random_element(['F', 'M'])
-        if sex == 'M':
-            first_name: str = self.generator.first_name_male()
-            last_name: str = self.generator.last_name_male()
-        else:
-            first_name = self.generator.first_name_female()
-            last_name = self.generator.last_name_female()
+        origin: str = self.random_elements(self._name_origins, length=1, use_weighting=True)[0]
+        first_name: str = self.random_element(self._names[origin, 'male' if sex == 'M' else 'female'])
+        last_name: str = self.random_element(self._names[origin, 'last'])
+        # Replaced after the random choice, so that other persons do not depend on the special ones
+        if self._person_id in self._special_persons:
+            sex, first_name, last_name = self._special_persons[self._person_id]
         work_trips: bool = self.generator.boolean(chance_of_getting_true=30)
         if work_trips:
             work_parking_id: int | None = self.random_element(parking).id
@@ -58,7 +70,7 @@ class PersonProvider(BaseProvider):
             birth_date=birth_date,
             first_name=first_name,
             last_name=last_name,
-            phone=self._phone(),
+            phone=self.generator.unique.numerify(self._phone_mask),
             promo_codes=self.random_int(0, 3),
             work_trips=work_trips,
             home_parking_id=home_parking_id,
@@ -71,14 +83,6 @@ class PersonProvider(BaseProvider):
             find_available_time_limit_s=self.random_int(0, 10 * 60),
             speed_average=self.random_int(500, 1500) / 100
         )
-
-    def _phone(self) -> str:
-        phone: str = self.generator.phone_number()
-        if phone.startswith('8'):
-            phone = '+7' + phone[1:]
-        phone_number = phonenumbers.parse(phone, 'RU')
-        phone = phonenumbers.format_number(phone_number, phonenumbers.PhoneNumberFormat.E164)
-        return phone
 
     def _birth_date(self, age: int, base_year: int) -> datetime.date:
         date: datetime.date = self.generator.date_object(end_datetime=datetime.datetime(base_year, 1, 1))

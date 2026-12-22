@@ -2,12 +2,8 @@ import folium
 from networkx import MultiDiGraph
 import osmnx as ox
 from folium.plugins import MarkerCluster
-from shapely.geometry import Point, Polygon
+from shapely.geometry import Polygon
 from scooters_data_generator.city_utils import CityZone, ZoneParking
-
-
-def get_city_center(city_zone: CityZone) -> Point:
-    return city_zone.polygon.centroid
 
 
 def plot_city_zone(city_zone: CityZone, file: str = 'city_zone.html'):
@@ -16,10 +12,11 @@ def plot_city_zone(city_zone: CityZone, file: str = 'city_zone.html'):
 
     print('Parking', len(parking))
 
-    fm = folium.Map(location=zone_polygon.centroid.coords[0], zoom_start=12)
+    center = zone_polygon.centroid
+    fm = folium.Map(location=(center.y, center.x), zoom_start=12)
 
     folium.Polygon(
-        locations=list(zone_polygon.exterior.coords), color='blue', fill=True, fill_color='cyan'
+        locations=[(lat, lon) for lon, lat in zone_polygon.exterior.coords], color='blue', fill=True, fill_color='cyan'
     ).add_to(fm)
 
     parking_cluster = MarkerCluster().add_to(fm)
@@ -30,5 +27,5 @@ def plot_city_zone(city_zone: CityZone, file: str = 'city_zone.html'):
 
 
 def plot_city_graph(city_graph: MultiDiGraph, file: str = 'city_graph.png'):
-    fig, ax = ox.plot_graph(city_graph, show=False, close=False)
+    fig, _ = ox.plot_graph(city_graph, show=False, close=False)
     fig.savefig(file, dpi=300)

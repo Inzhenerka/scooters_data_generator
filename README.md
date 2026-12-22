@@ -2,6 +2,8 @@
 
 Для курса-симулятора ["dbt для инженеров данных и аналитиков"](https://inzhenerka.tech/dbt)
 
+![Карта поездок по центру Парижа: чем ярче улица, тем больше по ней поездок](images/trip_map.png)
+
 ## Установка зависимостей
 
 Проект использует [uv](https://docs.astral.sh/uv/):
@@ -12,20 +14,32 @@ uv sync
 
 ## Запуск скриптов
 
+Настройки города (границы, часовой пояс, тариф, число пользователей, состав имён) лежат
+в `src/scooters_data_generator/city_config.py`. Сейчас это центр Парижа, округа 1-11.
+
 Скрипты запускаются по порядку, каждый использует результаты предыдущих из папки `data`:
 
-1. `dump_moscow_geo.py` - граф дорог и границы района из OpenStreetMap
+1. `dump_geo.py` - граф дорог и границы района из OpenStreetMap
 2. `prepare_city_zone.py` - подготовка зоны катания
 3. `plan_simulation.py` - план поездок
 4. `run_simulation.py` - симуляция поездок
 5. `prepare_datasets.py` - итоговые файлы для S3: `trips.parquet`, `users.parquet`, `events.parquet`,
    `payments.parquet`, `weather.json` и `version.txt`
 
-В репозитории хранятся исходные `models.csv` (модели самокатов) и `parking.csv` (координаты парковок).
+```bash
+uv run scripts/dump_geo.py
+```
+
+Карту поездок `images/trip_map.png` для этого файла рисует `plot_trips.py`. Её стоит обновить, если данные изменились.
+
+В репозитории хранятся исходные `models.csv` (модели самокатов), `names.csv` (имена пользователей) и `parking.csv` (координаты парковок).
 Повторы координат в `parking.csv` не ошибка: это несколько парковок в одной точке.
+Файл собран из OpenStreetMap скриптом `dump_parking.py`, повторять его не нужно.
+
+## Тесты
 
 ```bash
-uv run scripts/dump_moscow_geo.py
+uv run pytest
 ```
 
 ## Сборка пакета

@@ -1,11 +1,11 @@
 import logging
 from faker import Faker
-from scooters_data_generator.dataset_builder import DatasetBuilder, Tariff
+from scooters_data_generator.city_config import CITY
+from scooters_data_generator.dataset_builder import DatasetBuilder
 
 logging.basicConfig(level=logging.INFO)
-fake = Faker('ru_RU')
-Faker.seed(0)
-builder = DatasetBuilder(fake=fake)
 
-tariff = Tariff(day=10, night=5)
-builder.prepare_data('sim_state_3.pickle', plan_file='simulation_plan.pickle', tariff=tariff)
+fake = Faker()
+Faker.seed(0)
+builder = DatasetBuilder(fake=fake, timezone=CITY.timezone)
+builder.prepare_data('sim_state.pickle', plan_file='simulation_plan.pickle', tariff=CITY.tariff)

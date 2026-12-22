@@ -1,9 +1,10 @@
+from collections.abc import Generator
+from typing import Any
 import datetime
 import logging
-from simpy import Environment
+from simpy import Environment, Event
 from pydantic import BaseModel
 from scooters_data_generator.planner import SimulationPlan, Ride
-from scooters_data_generator.faker_providers.weather import WeatherCondition
 from scooters_data_generator.faker_providers.parking import Parking
 from scooters_data_generator.faker_providers.scooter import Scooter
 from scooters_data_generator.faker_providers.person import Person
@@ -57,7 +58,7 @@ class RideSimulator:
     _logger: logging.Logger
 
     def __init__(self):
-        self._logger = logging.getLogger(__class__.__name__)
+        self._logger = logging.getLogger(type(self).__name__)
 
     def simulate_rides(
             self,
@@ -136,8 +137,7 @@ class RideSimulator:
             scooter: Scooter = found_start_parking.scooters.pop(0)
             start_time: datetime.datetime = self._get_current_datetime()
             end_parking: Parking = self._state.parking[ride.end_parking_id]
-            end_parking_search_result: ParkingSearchResult = self._find_parking_for_scooter(end_parking, person)
-            end_parking = end_parking_search_result.parking
+            end_parking = self._find_parking_for_scooter(end_parking, person)
             distance_m: float = self._distances[found_start_parking.graph_node, end_parking.graph_node]
             duration_s: int = int(distance_m / (person.speed_average * 1000 / 3600))
             end_time: datetime.datetime = start_time + datetime.timedelta(seconds=duration_s)
@@ -167,7 +167,11 @@ class RideSimulator:
             scooter.distance_m += distance_m
             end_parking.scooters.append(scooter)
 
-    def _find_parking_with_scooter(self, start_parking: Parking, person: Person) -> ParkingSearchResult:
+    def _find_parking_with_scooter(
+            self,
+            start_parking: Parking,
+            person: Person
+    ) -> Generator[Event, Any, ParkingSearchResult]:
         closest_parking: list[Parking] = [self._state.parking[p] for p in start_parking.closest_parking_id]
         attempts: int = 0
         duration_s: int = 0
@@ -194,28 +198,12 @@ class RideSimulator:
             duration_s=duration_s
         )
 
-    def _find_parking_for_scooter(self, end_parking: Parking, person: Person) -> ParkingSearchResult:
-        attempts: int = 0
+    def _find_parking_for_scooter(self, end_parking: Parking, person: Person) -> Parking:
         parking: Parking = end_parking
         if len(end_parking.scooters) > end_parking.max_capacity:
             closest_parking: list[Parking] = [self._state.parking[p] for p in end_parking.closest_parking_id]
             closest_parking.sort(key=lambda p: len(p.scooters))
             if len(closest_parking) > 0:
                 parking = closest_parking[0]
-                attempts += 1
                 self._logger.warning(f'  -> Person {person.id} will ride to parking {parking.id}')
-        return ParkingSearchResult(
-            parking=parking,
-            attempts=attempts,
-            duration_s=0
-        )
-
-    @staticmethod
-    # Example function to print ride details
-    def print_ride_details(rides: list[RideDetails]):
-        for details in rides:
-            print(
-                f"User {details.person_id}: Start at {details.start_parking_id} ({details.start_datetime}), "
-                f"End at {details.end_parking_id} ({details.end_datetime}), "
-                f"Duration: {details.duration_s / 60} min, Wait Time: {details.find_available_time_s}"
-            )
+        return parking

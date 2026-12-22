@@ -1,4 +1,3 @@
-import csv
 from pydantic import BaseModel
 from faker.providers import BaseProvider
 import random

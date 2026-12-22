@@ -55,7 +55,7 @@ def prepare_city_zone(
     zone_graph.remove_nodes_from(set(zone_graph) - largest_component)
 
     logger.info('Finding parking in the zone')
-    parking = [p for p in parking if zone_polygon.contains(Point(p))]
+    parking = [(lat, lon) for lat, lon in parking if zone_polygon.contains(Point(lon, lat))]
 
     logger.info('Finding closest graph node for every parking')
     zone_parking: list[ZoneParking] = []

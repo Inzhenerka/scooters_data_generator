@@ -16,7 +16,6 @@ state: SimulationState = rm.simulate_rides(
     city_zone=city_zone,
     rides_limit=None
 )
-dm.dump_pickle(state, 'sim_state_3.pickle')
-# rm.print_ride_details(state.rides)
+dm.dump_pickle(state, 'sim_state.pickle')
 print(len(state.ride_details))
 print(max(*[len(p.scooters) for _, p in state.parking.items()]))

@@ -11,11 +11,6 @@ class DailyWeather(BaseModel):
     condition: WeatherCondition
 
 
-class Weather(DailyWeather):
-    # For legacy purpose
-    pass
-
-
 class RidePlannerConfig(BaseModel):
     weekday_night_chance: int = 3
     weekend_night_chance: int = 7
@@ -27,8 +22,8 @@ class Ride(BaseModel):
     id: int
     person_id: int
     datetime: datetime.datetime
-    start_parking_id: int | None = None
-    end_parking_id: int | None = None
+    start_parking_id: int
+    end_parking_id: int
 
 
 class SimulationPlan(BaseModel):
@@ -101,19 +96,17 @@ class Planner:
             weather_condition: WeatherCondition = weather.condition
             for person in persons:
                 if date.weekday() < 5:
-                    if self._fake.boolean(chance_of_getting_true=person.occasional_workday_trip_chance):
-                        if not self._check_skip_trip(person, weather_condition, config):
-                            dt: datetime.datetime = self._fake.datetime_within_day(
-                                date, night_chance=config.weekday_night_chance
-                            )
-                            self._add_ride(rides, person.id, dt, parking)
+                    trip_chance: int = person.occasional_workday_trip_chance
+                    night_chance: int = config.weekday_night_chance
                 else:
-                    if self._fake.boolean(chance_of_getting_true=person.occasional_weekend_trip_chance):
-                        if not self._check_skip_trip(person, weather_condition, config):
-                            dt: datetime.datetime = self._fake.datetime_within_day(
-                                date, night_chance=config.weekend_night_chance
-                            )
-                            self._add_ride(rides, person.id, dt, parking)
+                    trip_chance = person.occasional_weekend_trip_chance
+                    night_chance = config.weekend_night_chance
+                if (
+                        self._fake.boolean(chance_of_getting_true=trip_chance)
+                        and not self._check_skip_trip(person, weather_condition, config)
+                ):
+                    dt: datetime.datetime = self._fake.datetime_within_day(date, night_chance=night_chance)
+                    self._add_ride(rides, person.id, dt, parking)
                 if person.work_trips:
                     dt_work: datetime.datetime = self._fake.datetime_near(
                         self._datetime_from_hour(date, person.work_start_hour), std_seconds=config.work_trip_std_s
