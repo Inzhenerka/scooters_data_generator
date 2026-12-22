@@ -94,7 +94,7 @@ class PersonProvider(BaseProvider):
             promo_codes=self.random_int(0, 3),
             home_parking_id=home_parking_id,
             work_parking_id=work_parking_id,
-            # The course needs some trips before 7:00 on the first day of the season
+            # Some people start early to have trips before 7:00 on the first day of the season
             work_start_hour=round(self.generator.random.triangular(6.5, 10, 8.5), 2),
             work_end_hour=round(self.generator.random.triangular(16, 20, 18), 2),
             work_trip_chance=work_trip_chance,

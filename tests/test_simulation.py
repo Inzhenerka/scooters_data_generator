@@ -11,13 +11,14 @@ from faker import Faker
 from shapely import box
 
 from scooters_data_generator.city_utils import CityZone, prepare_city_zone
-from scooters_data_generator.course_files import (
+from scooters_data_generator.data_manager import DataManager
+from scooters_data_generator.dataset_builder import DatasetBuilder, EventType
+from scooters_data_generator.extra_files import (
+    PUBLISHED_INPUT_FILES,
     prepare_city_stats,
     prepare_event_types,
     prepare_scooters,
 )
-from scooters_data_generator.data_manager import DataManager
-from scooters_data_generator.dataset_builder import DatasetBuilder, EventType
 from scooters_data_generator.faker_providers.datetime import DatetimeProvider
 from scooters_data_generator.faker_providers.parking import ParkingProvider
 from scooters_data_generator.faker_providers.person import PersonProvider
@@ -168,7 +169,7 @@ def test_datasets_are_consistent(tmp_path):
     assert events["timestamp"].is_monotonic_increasing
 
 
-def test_course_files_match_trips(tmp_path):
+def test_extra_files_match_trips(tmp_path):
     trips = generate(tmp_path)["trips"]
     scooters = [
         Scooter(id=i, hardware_id=hardware_id, popularity=1, distance_m=0) for i, hardware_id in enumerate("ABB")
@@ -210,12 +211,12 @@ def test_fleet_does_not_affect_persons_and_weather():
 
 
 def test_costs_cover_season():
-    costs = DataManager().load_csv("course/costs.csv")
+    costs = DataManager().load_csv("costs.csv")
     months = pd.date_range(SETTINGS.season_start, SETTINGS.season_end, freq="MS")
     assert costs["month"].tolist() == months.strftime("%Y-%m-%d").tolist()
 
 
-def test_datasets_keep_defects_for_course(tmp_path):
+def test_datasets_keep_intended_defects(tmp_path):
     data = generate(tmp_path)
     trips, users, events = data["trips"], data["users"], data["events"]
     assert events.duplicated().any()
@@ -358,7 +359,8 @@ def test_reports_are_saved(tmp_path):
         prepare_city_stats(trips, city="TEST", other_cities=source.load_csv("other_cities.csv")),
         "city_monthly_stats.csv",
     )
-    shutil.copytree(source.input_dir / "course", dm.output_dir, dirs_exist_ok=True)
+    for file_name in PUBLISHED_INPUT_FILES:
+        shutil.copy(source.input_dir / file_name, dm.output_dir)
     districts = gpd.GeoDataFrame(
         {"number": [1], "name": ["1st"]}, geometry=[box(2.33, 48.84, 2.36, 48.87)], crs="epsg:4326"
     )

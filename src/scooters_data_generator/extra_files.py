@@ -1,4 +1,4 @@
-"""Small files for separate lessons, consistent with the main dataset"""
+"""Small additional files, consistent with the main dataset"""
 
 from collections.abc import Iterable
 
@@ -7,7 +7,10 @@ import pandas as pd
 from scooters_data_generator.dataset_builder import EventType
 from scooters_data_generator.faker_providers.scooter import Scooter
 
-# The course compares conclusions from a small sample and from all trips
+# Source files that are published without changes
+PUBLISHED_INPUT_FILES = ["age_groups.csv", "costs.csv", "districts.geojson", "maintenance_policies.csv"]
+
+# Small enough to lead to other conclusions than all trips
 TRIPS_SAMPLE_SIZE = 50
 TRIPS_SAMPLE_COLUMNS = ["id", "user_id", "scooter_hw_id", "started_at", "finished_at", "distance", "price"]
 

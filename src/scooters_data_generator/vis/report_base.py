@@ -26,7 +26,7 @@ DAY_TYPES = [(False, BLUE, "Workday"), (True, RED, "Weekend")]
 
 
 def connect_dataset(output_dir: Path, timezone: str) -> DuckDBPyConnection:
-    """Tables of the database together with the files for separate lessons"""
+    """Tables of the database together with the additional files"""
     connection = duckdb.connect(config={"TimeZone": timezone})
     connection.execute(f"attach '{output_dir / 'scooters.duckdb'}' as dataset (read_only)")
     connection.execute("use dataset.scooters_raw")

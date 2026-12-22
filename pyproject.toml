@@ -49,21 +49,20 @@ testpaths = ["tests"]
 line-length = 120
 
 [tool.poe.tasks]
-dump-geo = { cmd = "python scripts/dump_geo.py", help = "Download the street graph and the city borders from OpenStreetMap" }
+dump-geo = { cmd = "python scripts/dump_geo.py", help = "Download the map again from OpenStreetMap (changes the dataset)" }
 dump-parking = { cmd = "python scripts/dump_parking.py", help = "Recreate parking.csv from OpenStreetMap (changes the dataset)" }
 prepare-zone = { cmd = "python scripts/prepare_city_zone.py", help = "Prepare the riding zone" }
 plan = { cmd = "python scripts/plan_simulation.py", help = "Plan persons, weather and rides" }
 simulate = { cmd = "python scripts/run_simulation.py", help = "Simulate the planned rides" }
 prepare-datasets = { cmd = "python scripts/prepare_datasets.py", help = "Create the final files" }
-prepare-course = { cmd = "python scripts/prepare_course_files.py", help = "Create small files for separate lessons" }
 report = { cmd = "python scripts/plot_reports.py", help = "Draw the dataset reports for README" }
 plot-zone = { cmd = "python scripts/plot_city_zone.py", help = "Draw the zone with parking and the street graph" }
 check = { cmd = "pytest tests/test_data_requirements.py", help = "Check the dataset against docs/data_requirements.md" }
 test = { cmd = "pytest", help = "Run all tests" }
 
 [tool.poe.tasks.generate]
-sequence = ["prepare-zone", "plan", "simulate", "prepare-datasets", "prepare-course", "check", "report"]
-help = "Generate the dataset from the downloaded map, all steps in a row"
+sequence = ["prepare-zone", "plan", "simulate", "prepare-datasets", "check", "report"]
+help = "Generate the dataset, all steps in a row"
 
 [tool.poe.tasks.prep]
 sequence = [{ cmd = "ruff check --fix" }, { cmd = "ruff format" }, { cmd = "ty check" }, "test"]

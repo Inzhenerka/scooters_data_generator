@@ -3,7 +3,6 @@ import random
 
 import osmnx as ox
 import pandas as pd
-from shapely import Polygon
 
 from scooters_data_generator.data_manager import DataManager
 from scooters_data_generator.settings import SETTINGS, Hotspot
@@ -12,8 +11,8 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 dm = DataManager()
-polygon: Polygon = dm.load_pickle("city_polygon.pickle")
-features = ox.features_from_polygon(polygon, tags={"amenity": ["bicycle_parking", "kick-scooter_parking"]})
+city_polygon = dm.load_geojson("districts.geojson").union_all()
+features = ox.features_from_polygon(city_polygon, tags={"amenity": ["bicycle_parking", "kick-scooter_parking"]})
 points = features.to_crs(features.estimate_utm_crs()).centroid.to_crs("epsg:4326")
 places: list[tuple[float, float]] = sorted({(round(p.y, 6), round(p.x, 6)) for p in points})
 logger.info("Found %d parking places", len(places))

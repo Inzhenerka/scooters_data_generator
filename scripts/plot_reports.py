@@ -21,7 +21,7 @@ with connect_dataset(dm.output_dir, timezone=SETTINGS.timezone) as connection:
     plot_overview(connection, city_zone, title=f"Scooter trips in {period}", file=IMAGES_DIR / "report_overview.png")
     plot_business(
         connection,
-        districts=dm.load_pickle("districts.pickle"),
+        districts=dm.load_geojson("districts.geojson"),
         title=f"Scooter business in {period}",
         file=IMAGES_DIR / "report_business.png",
     )
