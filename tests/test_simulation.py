@@ -29,6 +29,7 @@ from scooters_data_generator.faker_providers.weather import (
     WeatherCondition,
     WeatherProvider,
 )
+from scooters_data_generator.new_trips import NOT_FOUND_USER_ID, PAGE_SIZE, prepare_trips_new
 from scooters_data_generator.planner import (
     DailyWeather,
     Planner,
@@ -191,6 +192,30 @@ def test_extra_files_match_trips(tmp_path):
         "release_scooter",
         "cancel_search",
     ]
+
+
+def test_new_trips_have_pipeline_mistakes():
+    ids = pd.RangeIndex(1, 3 * PAGE_SIZE + 1)
+    start = pd.Series(pd.date_range("2023-06-01", periods=len(ids), freq="h", tz=SETTINGS.timezone))
+    minutes = pd.Series([59, 60, 75, 75] + [10] * (len(ids) - 4))
+    promo = pd.Series(ids == 4)
+    trips = pd.DataFrame(
+        {
+            "id": ids,
+            "user_id": [NOT_FOUND_USER_ID] + [1] * (len(ids) - 1),
+            "started_at": start,
+            "finished_at": start + pd.to_timedelta(minutes, unit="min"),
+            "price": (minutes * 20).mask(promo, 0),
+        }
+    )
+    payments = pd.DataFrame({"trip_id": ids, "tariff": 20, "promo": promo})
+
+    trips_new = prepare_trips_new(trips, payments, lost_page_at=start[PAGE_SIZE + 10])
+    first_page, last_page = ids[:PAGE_SIZE].tolist(), ids[-PAGE_SIZE:].tolist()
+    assert trips_new["id"].tolist() == first_page + first_page + last_page
+    assert trips_new["price"].head(4).tolist() == [59 * 20, 0, 15 * 20, 0]
+    assert trips_new["user_id"].isna().sum() == 2
+    assert pd.isna(trips_new["user_id"][0])
 
 
 def test_fleet_has_given_size_and_fits_parking():

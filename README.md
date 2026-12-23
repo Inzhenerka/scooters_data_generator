@@ -73,6 +73,7 @@ The final files:
 | `users.parquet` | scooter sharing users |
 | `events.parquet` | events from the scooter sharing mobile app |
 | `payments.parquet` | user payments for trips |
+| `trips_new.parquet` | the same trips from a rewritten pipeline with deliberate mistakes, for tasks about data quality. Not included in the database |
 | `weather.json` | daily weather data |
 
 Small additional files:

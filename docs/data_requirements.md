@@ -72,3 +72,18 @@ uv run poe check
 | E6 | Descriptions of all event types |
 | E7 | An average scooter travels far enough for at least one type of maintenance |
 | E8 | A sample of the first 50 trips |
+
+## F. New version of the trips
+
+`trips_new.parquet` is a replacement for `trips.parquet` offered by the data supplier: the pipeline was rewritten, the
+data is said to be the same. Simple checks confirm it, but the pipeline has three mistakes. The descriptions below are
+the answers to the tasks about data quality.
+
+| # | Requirement |
+|---|---|
+| F1 | Simple checks find no difference: the same columns, types, number of rows and range of identifiers, an inner join by the identifier returns as many rows as there are trips, the first 100 trips are equal |
+| F2 | A page of 200 trips in a row is lost and the previous one is repeated instead of it. The lost page covers midnight of the last festive night, all its trips are booked in the events |
+| F3 | User 404 is taken for the error "not found": the user identifier is missing in all their trips, at least 30, and only in them |
+| F4 | Whole hours are lost in the price: only the trips of an hour or longer are cheaper, 100-300 of them |
+| F5 | 1-10 trips are free because of F4, all the other free trips have a promo code or zero duration |
+| F6 | There are no other differences from the original trips |

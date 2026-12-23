@@ -1,5 +1,6 @@
 """Checks of the generated dataset against docs/data_requirements.md, one test for every requirement"""
 
+import datetime
 import re
 from pathlib import Path
 
@@ -38,6 +39,10 @@ def db(output_dir):
     with duckdb.connect(config={"TimeZone": SETTINGS.timezone}) as connection:
         for name in TABLES:
             connection.execute(f"create table {name} as from '{output_dir / name}.parquet'")
+        connection.execute(f"""
+            create table trips_new as from '{output_dir / "trips_new.parquet"}';
+            create view trips_new_unique as select distinct * from trips_new;
+        """)
         for name in CSV_FILES:
             connection.execute(f"create table {name} as from '{output_dir / name}.csv'")
         connection.execute(f"""
@@ -65,8 +70,8 @@ def value(db: DuckDBPyConnection, query: str):
 
 
 def test_every_requirement_has_test():
-    requirements = re.findall(r"^\| ([A-E]\d+) \|", REQUIREMENTS_FILE.read_text(), flags=re.MULTILINE)
-    tests = [name.split("_")[1].upper() for name in globals() if re.match(r"test_[a-e]\d+_", name)]
+    requirements = re.findall(r"^\| ([A-F]\d+) \|", REQUIREMENTS_FILE.read_text(), flags=re.MULTILINE)
+    tests = [name.split("_")[1].upper() for name in globals() if re.match(r"test_[a-f]\d+_", name)]
     assert tests == requirements
 
 
@@ -495,3 +500,94 @@ def test_e7_scooters_need_maintenance(db):
 def test_e8_sample_contains_first_trips(db):
     first_trips = db.sql("select id, user_id, price from trips order by id limit 50").fetchall()
     assert db.sql("select id, user_id, price from trips_sample").fetchall() == first_trips
+
+
+def test_f1_new_trips_look_the_same(db):
+    assert db.table("trips_new").columns == db.table("trips").columns
+    assert db.table("trips_new").types == db.table("trips").types
+    totals = "select count(*), min(id), max(id) from {}"
+    assert db.sql(totals.format("trips_new")).fetchall() == db.sql(totals.format("trips")).fetchall()
+    trips_count = value(db, "select count(*) from trips")
+    assert value(db, "select count(*) from trips join trips_new using (id)") == trips_count
+    first_trips = "select * from {} order by id limit 100"
+    assert db.sql(first_trips.format("trips_new")).fetchall() == db.sql(first_trips.format("trips")).fetchall()
+
+
+def test_f2_page_of_new_trips_is_lost(db):
+    [(lost, first_lost, last_lost, start, finish)] = db.sql("""
+        select count(*), min(id), max(id), min(started_at), max(started_at) from trips anti join trips_new using (id)
+    """).fetchall()
+    repeated = db.sql("""
+        select count(*), min(id), max(id), max(copies)
+        from (select id, count(*) as copies from trips_new group by id having copies > 1)
+    """).fetchall()
+    assert lost == last_lost - first_lost + 1 == 200
+    assert repeated == [(200, first_lost - 200, first_lost - 1, 2)]
+    assert start.date() == max(SETTINGS.festive_nights) == finish.date() - datetime.timedelta(days=1)
+    booked = value(
+        db,
+        """
+        select count(distinct trips.id) from trips anti join trips_new using (id)
+        join events on events.user_id = trips.user_id and events.timestamp = trips.started_at at time zone 'UTC'
+        join event_types using (type_id) where type = 'book_scooter'
+    """,
+    )
+    assert booked == lost
+
+
+def test_f3_new_trips_miss_one_user(db):
+    users = db.sql("""
+        select trips.user_id, count(*) from trips_new_unique as n join trips using (id) where n.user_id is null group by 1
+    """).fetchall()
+    assert len(users) == 1
+    [(user_id, trips_count)] = users
+    assert user_id == 404
+    assert trips_count >= 30
+    assert value(db, "select count(*) from trips_new where user_id = 404") == 0
+
+
+def test_f4_new_price_misses_hours(db):
+    cheaper, wrong = db.sql("""
+        select count(*) filter (n.price < t.price),
+            count(*) filter (n.price != t.price and (duration_s < 3600 or n.price > t.price
+                or abs(t.price - n.price - duration_s // 3600 * 60 * tariff) > 1))
+        from trips_new_unique as n join trips_full as t using (id)
+    """).fetchall()[0]
+    assert 100 <= cheaper <= 300
+    assert wrong == 0
+    assert (
+        value(
+            db,
+            """
+        select count(*) from trips_new_unique as n join trips_full as t using (id)
+        where duration_s >= 3600 and not promo and n.price = t.price
+    """,
+        )
+        == 0
+    )
+
+
+def test_f5_some_new_trips_are_free_by_mistake(db):
+    free = value(
+        db,
+        """
+        select count(*) from trips_new_unique as n join trips_full as t using (id)
+        where n.price = 0 and not promo and duration_s > 0
+    """,
+    )
+    assert 1 <= free <= 10
+
+
+def test_f6_new_trips_have_no_other_differences(db):
+    columns = "* exclude (user_id, price)"
+    assert value(db, f"select count(*) from (select {columns} from trips_new except select {columns} from trips)") == 0
+    assert (
+        value(
+            db,
+            """
+        select count(*) from trips_new join trips using (id)
+        where trips_new.user_id != trips.user_id
+    """,
+        )
+        == 0
+    )
