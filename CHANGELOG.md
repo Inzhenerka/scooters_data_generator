@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v2.2.0 (2026-12-23)
+
+### Features
+
+- Add a new version of the trips with mistakes
+  ([`5c077b3`](https://github.com/Inzhenerka/scooters_data_generator/commit/5c077b35d4afda940a94f7d3b780971cf8585da5))
+
+
 ## v2.1.0 (2026-12-22)
 
 ### Continuous Integration
